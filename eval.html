@@ -198,6 +198,22 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
 .logo-efi { width: 58px; height: 58px; border-radius: 10px; flex-shrink: 0; display: block; }
 .logo-efi.grand { width: 150px; height: 150px; border-radius: 20px; margin-bottom: .7rem; }
 .logo-efi.titre { display: inline-block; vertical-align: middle; width: 56px; height: 56px; margin-right: .5rem; }
+/* Évaluation en groupe : qui prend la souris */
+.souris { display: flex; align-items: center; gap: .8rem; background: #FFF4D6; border: 2.5px solid #E8A317; border-radius: 14px; padding: .7rem 1rem; font-size: 1.25rem; font-weight: 800; color: #4A3300; animation: souris-arrive .5s ease-out; }
+.souris .main { font-size: 1.8rem; }
+@keyframes souris-arrive { from { transform: scale(.96); background: #FFE08A; } }
+.q-bouton .qui { font-weight: 800; color: #8A5A00; white-space: nowrap; }
+.q-bouton span { white-space: nowrap; }
+.q-bouton.actif .qui { color: #fff; }
+.groupe-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.groupe-liste li { display: flex; align-items: center; gap: .6rem; background: var(--fond); border-radius: 10px; padding: .55rem .8rem; font-weight: 700; }
+.groupe-liste .rang { display: inline-flex; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent); color: #fff; align-items: center; justify-content: center; font-size: .95rem; flex: none; }
+.groupe-liste button { margin-left: auto; }
+.groupe-ajout { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; align-items: end; }
+.notes-groupe { display: grid; gap: .5rem; margin: .8rem 0 0; }
+.notes-groupe div { display: flex; justify-content: space-between; gap: 1rem; background: var(--fond); border-radius: 10px; padding: .6rem 1rem; font-weight: 700; }
+.notes-groupe strong { font-size: 1.4rem; }
+.cor-qui { font-weight: 700; color: #8A5A00; }
 </style>
 </head>
 <body>
@@ -223,6 +239,23 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
     <h1 id="info-titre"></h1>
     <p id="info-texte"></p>
     <button class="bouton" id="b-reessayer" type="button">Réessayer</button>
+  </div>
+</section>
+
+<!-- Évaluation en groupe : qui est à l'ordinateur ? -->
+<section id="ecran-groupe" class="centre" hidden>
+  <div class="carte">
+    <p class="surtitre">Évaluation en groupe</p>
+    <h1>Qui est à cet ordinateur ?</h1>
+    <p class="doux" id="g-aide">2 ou 3 élèves au maximum. Chaque élève se connecte avec son identifiant et son code.</p>
+    <ol class="groupe-liste" id="g-liste"></ol>
+    <form class="groupe-ajout" id="g-form" autocomplete="off">
+      <div class="champ"><label for="g-id">Identifiant</label><input id="g-id" required autocapitalize="none" spellcheck="false"></div>
+      <div class="champ"><label for="g-code">Code</label><input id="g-code" required inputmode="numeric" maxlength="8" type="password"></div>
+      <button class="bouton" id="g-ajouter" type="submit">Ajouter</button>
+    </form>
+    <div class="erreur" id="g-erreur" hidden></div>
+    <button class="bouton plein grand" id="g-valider" type="button">Continuer</button>
   </div>
 </section>
 
@@ -265,6 +298,7 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
           <p class="surtitre" id="q-num"></p>
           <h1 id="q-titre"></h1>
         </div>
+        <div class="souris" id="q-souris" hidden></div>
         <div class="enonce" id="q-enonce"></div>
         <div class="schema-zone" id="q-schema" hidden></div>
         <div class="bk-zone" id="q-blocs" hidden></div>
@@ -335,14 +369,14 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="config.js?v=20261015b"></script>
 <script src="blocs-moteur.js?v=20261015b"></script>
-<script src="evaluations.js?v=20261126b"></script>
+<script src="evaluations.js?v=20261202a"></script>
 <script src="verif.js?v=20261015b"></script>
 <script src="schema.js?v=20261015b"></script>
 <script>
 "use strict";
 const URL_SERVEUR = (window.CONFIG && CONFIG.url || "").trim();
 const $ = id => document.getElementById(id);
-const ecrans = ["ecran-connexion", "ecran-info", "ecran-consignes", "epreuve", "ecran-fin"];
+const ecrans = ["ecran-connexion", "ecran-info", "ecran-groupe", "ecran-consignes", "epreuve", "ecran-fin"];
 function montrer(id) { ecrans.forEach(e => $(e).hidden = e !== id); }
 const local = {
   lire(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -354,8 +388,14 @@ const local = {
 const S = {
   eleve: null, meta: null, questions: [], debut: null, decalage: 0,
   reponses: {}, actuelle: 0, actif: false, verrouille: false, termine: false,
-  file: [], modifie: false, ignorerJusqua: 0
+  file: [], modifie: false, ignorerJusqua: 0, groupe: null
 };
+/* Évaluation en groupe : la question i est faite par l'élève i modulo le nombre d'élèves. */
+const enGroupe = () => !!(S.meta && S.meta.groupe);
+const membres = () => S.groupe || (S.eleve ? [S.eleve] : []);
+const souris = i => membres()[i % membres().length];
+const nomsGroupe = () => { const n = membres().map(m => m.prenom || m.id); return n.length > 1 ? n.slice(0, -1).join(", ") + " et " + n[n.length - 1] : n.join(""); };
+const cleGroupe = () => `techno:groupe:${S.eleve.id}:${S.meta.id}:${S.meta.iv}`;
 const cleLocale = () => `pyeval:${S.eleve.id}:${S.meta.id}`;
 const maintenant = () => Date.now() + S.decalage;
 // Les réponses sauvegardées sont marquées avec la version du sujet : si le sujet change,
@@ -371,9 +411,11 @@ async function appelPost(corps) {
   const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(corps) });
   return r.json();
 }
-function evenement(type, contenu) {
+function evenement(type, contenu, membre) {
   if (type === "sauvegarde") S.file = S.file.filter(e => e.type !== "sauvegarde");
-  S.file.push({ type, contenu: contenu === undefined ? "" : JSON.stringify(contenu) });
+  const e = { type, contenu: contenu === undefined ? "" : JSON.stringify(contenu) };
+  if (membre && membre.id !== S.eleve.id) { e.id = membre.id; e.code = membre.code; }
+  S.file.push(e);
   sauverLocal();
   envoyerFile();
 }
@@ -385,11 +427,12 @@ async function envoyerFile() {
   while (S.file.length) {
     const e = S.file[0];
     try {
-      const d = await appelPost({ action: "evalEvenement", id: S.eleve.id, code: S.eleve.code, evaluation: S.meta.id, type: e.type, contenu: e.contenu });
+      const d = await appelPost({ action: "evalEvenement", id: e.id || S.eleve.id, code: e.code || S.eleve.code, evaluation: S.meta.id, type: e.type, contenu: e.contenu });
       if (!d.ok && d.erreur !== "pas_commencee") throw new Error(d.erreur);
       S.file.shift();
       sauverLocal();
-      if (e.type === "rendu") termine();
+      // En groupe, la copie est finie quand la copie de CHAQUE élève est enregistrée.
+      if (e.type === "rendu" && !S.file.some(x => x.type === "rendu")) termine();
     } catch {
       break;
     }
@@ -418,7 +461,7 @@ function generateur(g) {
   return () => { g = (g + 0x6D2B79F5) >>> 0; let t = g; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 function tirerQuestions(brutes) {
-  const alea = generateur(graine(S.eleve.id + ":" + S.meta.id));
+  const alea = generateur(graine((enGroupe() ? membres().map(m => m.id).sort().join("+") : S.eleve.id) + ":" + S.meta.id));
   const ordre = brutes.map((_, i) => i);
   // ordreFixe : les questions restent dans l'ordre (des plus faciles aux plus difficiles).
   if (!S.meta.ordreFixe) for (let i = ordre.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; }
@@ -492,7 +535,8 @@ async function charger() {
     S.meta = (window.EVALUATIONS || []).find(e => e.id === d.eval.id);
     if (!S.meta) return info("Page à mettre à jour", "Cette évaluation n'est pas encore sur le site. Préviens ton professeur.");
     if (d.eval.rendu) return info("Copie déjà rendue", d.eval.note !== undefined && d.eval.note !== null ? `Tu as déjà rendu ta copie. Ta note : ${virgule(d.eval.note)} / 20.` : "Tu as déjà rendu ta copie pour cette évaluation.");
-    S.questions = tirerQuestions(await dechiffrer(S.meta, d.eval.cle));
+    S.brutes = await dechiffrer(S.meta, d.eval.cle);
+    S.questions = tirerQuestions(S.brutes);
     S.decalage = d.eval.maintenant - Date.now();
     S.debut = d.eval.debut;
     S.tiers = !!d.tiers; S.bonus = S.tiers ? S.meta.duree / 3 : 0;
@@ -511,6 +555,14 @@ async function charger() {
     S.reprise = !!S.debut;
     S.verrouille = !!d.eval.verrouille;
     S.incidentsServeur = Number(d.eval.incidents) || 0; S.incidentsLocaux = S.incidentsServeur;
+    if (enGroupe()) {
+      S.eleve.tiers = !!d.tiers;
+      S.ordreServeur = (d.eval.reponses && d.eval.reponses.groupe) || null;
+      const memo = local.lire(cleGroupe(), null);
+      S.groupe = [S.eleve];
+      if (memo && memo.length && memo[0].id === S.eleve.id) { S.groupe = memo.map(m => m.id === S.eleve.id ? Object.assign({}, m, S.eleve) : m); if (S.reprise) return validerGroupe(); }
+      return ecranGroupe();
+    }
     consignes();
   } catch (e) {
     err.textContent = "Connexion impossible. Vérifie l'accès à Internet puis réessaie.";
@@ -527,14 +579,73 @@ function info(titre, texte) {
   montrer("ecran-info");
 }
 
+/* ---------- Évaluation en groupe : composition du groupe ---------- */
+function ecranGroupe() {
+  const max = (S.meta.groupe && S.meta.groupe.max) || 3;
+  const liste = $("g-liste"); liste.innerHTML = "";
+  S.groupe.forEach((m, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="rang">${i + 1}</span><span></span>`;
+    li.children[1].textContent = `${m.prenom || m.id}` + (i === 0 ? " (connecté)" : "");
+    if (i > 0) { const b = document.createElement("button"); b.type = "button"; b.className = "bouton"; b.textContent = "Retirer"; b.addEventListener("click", () => { S.groupe.splice(i, 1); ecranGroupe(); }); li.appendChild(b); }
+    liste.appendChild(li);
+  });
+  const attendus = S.ordreServeur && S.ordreServeur.length > 1 ? S.ordreServeur : null;
+  $("g-aide").textContent = attendus
+    ? `Votre groupe avait déjà commencé (${attendus.length} élèves). Les autres élèves du groupe se reconnectent avec leur code.`
+    : `${max} élèves au maximum. Chaque élève se connecte avec son identifiant et son code. L'ordre de la liste donne l'ordre de passage à la souris.`;
+  $("g-form").hidden = S.groupe.length >= max;
+  const n = S.groupe.length;
+  $("g-valider").textContent = n === 1 ? "Je suis seul(e) : continuer" : `Nous sommes ${n} : continuer`;
+  $("g-valider").disabled = !!(attendus && n < attendus.length);
+  montrer("ecran-groupe");
+  if (!$("g-form").hidden) setTimeout(() => $("g-id").focus(), 0);
+}
+$("g-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const err = $("g-erreur"); err.hidden = true;
+  const id = $("g-id").value.trim().toLowerCase(), code = $("g-code").value.trim();
+  const dire = t => { err.textContent = t; err.hidden = false; };
+  if (S.groupe.some(m => m.id === id)) return dire("Cet élève est déjà dans le groupe.");
+  $("g-ajouter").disabled = true;
+  try {
+    const d = await appelGet({ action: "evalEtat", id, code });
+    if (!d.ok && d.erreur === "code_a_changer") return dire("Cet élève doit d'abord choisir son code personnel sur la page d'accueil.");
+    if (!d.ok) return dire("Identifiant ou code incorrect.");
+    if (d.classe !== S.eleve.classe) return dire(`${d.prenom} n'est pas dans la même classe.`);
+    if (!d.eval || d.eval.id !== S.meta.id) return dire(`${d.prenom} n'a pas accès à cette évaluation (une autre copie est peut-être en cours).`);
+    if (d.eval.rendu) return dire(`${d.prenom} a déjà rendu sa copie pour cette évaluation.`);
+    if (S.ordreServeur && S.ordreServeur.length > 1 && !S.ordreServeur.includes(id)) return dire(`${d.prenom} n'était pas dans ce groupe au début de l'évaluation.`);
+    S.groupe.push({ id, code, prenom: d.prenom, classe: d.classe, tiers: !!d.tiers });
+    $("g-id").value = ""; $("g-code").value = "";
+    ecranGroupe();
+  } catch { dire("Connexion impossible. Vérifie l'accès à Internet puis réessaie."); }
+  finally { $("g-ajouter").disabled = false; }
+});
+$("g-valider").addEventListener("click", validerGroupe);
+function validerGroupe() {
+  // Reprise : on remet les élèves dans l'ordre du début (l'ordre décide qui a la souris).
+  if (S.ordreServeur && S.ordreServeur.length) {
+    const rang = id => { const k = S.ordreServeur.indexOf(id); return k < 0 ? 99 : k; };
+    S.groupe.sort((a, b) => rang(a.id) - rang(b.id));
+  }
+  local.ecrire(cleGroupe(), S.groupe);
+  S.questions = tirerQuestions(S.brutes);
+  // Un seul écran pour tout le groupe : si un élève a le tiers-temps, le groupe l'a aussi.
+  S.tiers = S.groupe.some(m => m.tiers); S.bonus = S.tiers ? S.meta.duree / 3 : 0;
+  consignes();
+}
+
 /* ---------- Consignes ---------- */
 function consignes() {
   $("cs-titre").textContent = S.meta.titre;
-  $("cs-eleve").textContent = `${S.eleve.prenom} · ${S.eleve.classe}`;
+  $("cs-eleve").textContent = enGroupe() ? `${nomsGroupe()} · ${S.eleve.classe}` : `${S.eleve.prenom} · ${S.eleve.classe}`;
   const plus = S.bonus ? ` + ${fmtMin(S.bonus)} de temps supplémentaire (tiers-temps)` : "";
   $("cs-duree").textContent = S.reprise ? `${S.meta.duree} min${plus} (déjà commencée)` : `${S.meta.duree} min${plus}`;
   if (S.meta.bilan) $("cs-duree").textContent = `${fmtMin((S.meta.finApres || 22) + (S.bonus || 0))} en tout : ${fmtMin(S.meta.duree + (S.bonus || 0))} maximum pour répondre${S.bonus ? " (tiers-temps compris)" : ""}, puis ton bilan. Le temps compte depuis ta connexion : commence vite !` + (S.reprise ? " (déjà commencée)" : "");
-  $("cs-questions").textContent = `${S.meta.nb} questions · ${S.meta.total} points`;
+  $("cs-questions").textContent = enGroupe() && membres().length > 1
+    ? `${S.meta.nb} questions · chacun en fait ${Math.round(S.meta.nb / membres().length)} (souris : ${membres().map((m, i) => `${i + 1}. ${m.prenom || m.id}`).join(", ")})`
+    : `${S.meta.nb} questions · ${S.meta.total} points`;
   // Consignes propres à cette évaluation (affichées en premier, en évidence).
   $("cs-regles-plus").hidden = !(S.meta.consignes || []).length;
   $("cs-regles-plus").innerHTML = (S.meta.consignes || []).map(c => `<li>${c}</li>`).join("");
@@ -571,6 +682,19 @@ $("b-commencer").addEventListener("click", async () => {
       return;
     }
   }
+  // En groupe : chaque élève doit avoir commencé, sinon sa copie ne pourrait pas être enregistrée.
+  for (const m of membres().slice(1)) {
+    try {
+      const d = await appelPost({ action: "evalEvenement", id: m.id, code: m.code, evaluation: S.meta.id, type: "debut" });
+      if (!d.ok) throw new Error(d.erreur);
+    } catch (e) {
+      csErr.textContent = e.message === "fermee" ? "L'évaluation vient d'être fermée par ton professeur." : "Impossible de démarrer : vérifie la connexion puis réessaie.";
+      csErr.hidden = false;
+      $("b-commencer").disabled = false;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      return;
+    }
+  }
   demarrerEpreuve();
 });
 
@@ -593,13 +717,14 @@ function demarrerEpreuve() {
   S.actif = true;
   $("ep-titre").innerHTML = "";
   $("ep-titre").append(S.meta.titre);
-  const sm = document.createElement("small"); sm.textContent = `${S.eleve.prenom} · ${S.eleve.classe}`; $("ep-titre").appendChild(sm);
+  const sm = document.createElement("small"); sm.textContent = `${enGroupe() ? nomsGroupe() : S.eleve.prenom} · ${S.eleve.classe}`; $("ep-titre").appendChild(sm);
   montrer("epreuve");
   afficherQuestion(0);
   majSauve();
   envoyerFile();
   setInterval(tic, 1000);
-  setInterval(() => { if (S.modifie && !S.termine) { S.modifie = false; evenement("sauvegarde", { version: S.meta.iv, reponses: S.reponses }); } }, 30000);
+  setInterval(() => { if (S.modifie && !S.termine) { S.modifie = false; evenement("sauvegarde", { version: S.meta.iv, reponses: S.reponses, groupe: enGroupe() ? membres().map(m => m.id) : undefined }); } }, 30000);
+  if (enGroupe() && !S.reprise) evenement("sauvegarde", { version: S.meta.iv, reponses: S.reponses, groupe: membres().map(m => m.id) });
   tic();
   if (S.verrouille) verrouiller(null, true);
   else if (S.reprise) incident("reprise", true);
@@ -631,12 +756,13 @@ function dessinerListe() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "q-bouton" + (i === S.actuelle ? " actif" : "") + (estRepondu(i) ? " repondu" : "");
-    b.innerHTML = `<span>Question ${i + 1}</span><small>${q.points} pts</small>`;
+    b.innerHTML = enGroupe() && membres().length > 1 ? `<span>Question ${i + 1}</span><small class="qui"></small>` : `<span>Question ${i + 1}</span><small>${q.points} pts</small>`;
+    if (enGroupe() && membres().length > 1) b.querySelector(".qui").textContent = "🖱️ " + (souris(i).prenom || souris(i).id);
     b.addEventListener("click", () => afficherQuestion(i));
     nav.appendChild(b);
   });
   const r = document.createElement("button");
-  r.type = "button"; r.className = "bouton danger"; r.textContent = "Rendre ma copie";
+  r.type = "button"; r.className = "bouton danger"; r.textContent = enGroupe() && membres().length > 1 ? "Rendre notre copie" : "Rendre ma copie";
   r.addEventListener("click", demanderRendu);
   nav.appendChild(r);
 }
@@ -649,6 +775,14 @@ function afficherQuestion(i) {
   $("q-titre").append(q.titre);
   const sm = document.createElement("small"); sm.textContent = `${q.points} points`; $("q-titre").appendChild(sm);
   $("q-enonce").innerHTML = q.enonce;
+  const sx = $("q-souris");
+  sx.hidden = !(enGroupe() && membres().length > 1);
+  if (!sx.hidden) {
+    const m = souris(i);
+    sx.innerHTML = '<span class="main">🖱️</span><span></span>';
+    sx.children[1].textContent = `${m.prenom || m.id}, c'est toi qui prends la souris et qui réponds.`;
+    sx.style.animation = "none"; void sx.offsetWidth; sx.style.animation = "";
+  }
   $("q-schema").hidden = !q.schema;
   $("q-schema").innerHTML = q.schema ? Schema.dessiner(q.schema) : "";
   $("q-blocs").hidden = !q.blocs;
@@ -717,7 +851,7 @@ const NOMS_INCIDENTS = { onglet: "changement d'onglet ou de fenêtre", fenetre: 
 function incident(type, force) {
   if (!S.actif || S.termine || S.verrouille || (!force && Date.now() < S.ignorerJusqua)) return;
   S.incidentsLocaux = (S.incidentsLocaux || 0) + 1;
-  evenement("incident", { type, question: S.actuelle + 1 });
+  evenement("incident", enGroupe() && membres().length > 1 ? { type, question: S.actuelle + 1, groupe: nomsGroupe() } : { type, question: S.actuelle + 1 });
   // Nombre de sorties limité : à la dernière sortie autorisée, la copie est rendue telle quelle.
   if (S.meta.maxSorties && S.incidentsLocaux >= S.meta.maxSorties) { S.arretSorties = true; rendre("sorties"); return; }
   verrouiller(type);
@@ -729,6 +863,7 @@ function verrouiller(type, depuisServeur) {
   $("v-texte").textContent = depuisServeur
     ? "Ton évaluation a été bloquée. Lève la main : ton professeur doit venir débloquer ton poste."
     : `Tu as quitté l'évaluation à ${heure} (${NOMS_INCIDENTS[type] || type}). Lève la main : ton professeur doit venir débloquer ton poste.`;
+  if (enGroupe() && membres().length > 1) $("v-texte").textContent += ` Sur le tableau de bord, le poste est au nom de ${S.eleve.prenom}.`;
   $("b-reprendre").hidden = true;
   $("v-attente").textContent = "Ton professeur va te débloquer depuis son tableau de bord. Ne ferme pas cette page.";
   $("verrou").hidden = false;
@@ -829,13 +964,25 @@ async function rendre(auto) {
   const max = details.reduce((a, d) => a + d.max, 0);
   const note20 = sur20(total, max);
   S.resultat = { total, max, note20, details };
+  if (enGroupe()) {
+    // Une copie par élève : SA note porte sur les questions où il avait la souris.
+    const groupe = membres().map(m => ({ id: m.id, prenom: m.prenom }));
+    S.resultat.notes = membres().map((m, k) => {
+      const siens = details.filter((d, i) => i % membres().length === k);
+      const t = siens.reduce((a, d) => a + d.points, 0), mx = siens.reduce((a, d) => a + d.max, 0);
+      return { membre: m, total: t, max: mx, note20: sur20(t, mx), details: siens };
+    });
+    S.resultat.notes.forEach(n => evenement("rendu", { total: n.total, max: n.max, note20: n.note20, details: n.details, reponses: S.reponses, auto, fin: maintenant(),
+      groupe, noteGroupe20: note20, totalGroupe: total, maxGroupe: max }, n.membre));
+  } else
   evenement("rendu", { total, max, note20, details, reponses: S.reponses, auto, fin: maintenant() });
-  info("Envoi de ta copie…", "Ne ferme pas la page tant que ce message est affiché.");
+  info(enGroupe() && membres().length > 1 ? "Envoi de vos copies…" : "Envoi de ta copie…", "Ne ferme pas la page tant que ce message est affiché.");
   $("b-reessayer").hidden = true;
 }
 function termine() {
   S.termine = true;
   local.suppr(cleLocale());
+  if (enGroupe()) local.suppr(cleGroupe());
   if (S.meta.bilan) { afficherBilan(); montrer("ecran-fin"); return; }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   afficherCorrection();
@@ -973,12 +1120,32 @@ function afficherCorrection() {
   $("fin-texte").textContent = `Tu as obtenu ${virgule(r.total)} points sur ${r.max}. Voici la correction, question par question.`;
   const zone = $("fin-correction");
   zone.innerHTML = "";
+  if (enGroupe() && r.notes) {
+    const plusieurs = r.notes.length > 1;
+    $("fin-titre").textContent = plusieurs ? "Copies rendues : la note de chacun" : "Copie rendue";
+    $("fin-note").parentElement.hidden = plusieurs;
+    $("fin-texte").textContent = plusieurs ? "Chaque note est calculée sur les questions où l'élève avait la souris." : `Tu as obtenu ${virgule(r.total)} points sur ${r.max}.`;
+    if (plusieurs) {
+      const ng = document.createElement("div"); ng.className = "notes-groupe";
+      r.notes.forEach(n => { const d = document.createElement("div"); d.innerHTML = "<span></span><strong></strong>"; d.children[0].textContent = n.membre.prenom || n.membre.id; d.children[1].textContent = `${virgule(n.note20)} / 20`; ng.appendChild(d); });
+      $("fin-texte").after(ng);
+    }
+    // Bilan du diagnostic, notion par notion (pour tout le groupe)
+    const notions = {};
+    S.questions.forEach((q, i) => { const k = q.notion || "Autres"; (notions[k] = notions[k] || { ok: 0, total: 0 }).total++; if (r.details[i].points === r.details[i].max) notions[k].ok++; });
+    const acquis = document.createElement("div"); acquis.className = "bilan-acquis";
+    Object.keys(notions).sort().forEach(k => { const x = notions[k], sp = document.createElement("span");
+      sp.className = "bilan-puce " + (x.ok === x.total ? "ok" : x.ok === 0 ? "ko" : "moyen");
+      sp.textContent = `${x.ok === x.total ? "✓ Acquis" : x.ok === 0 ? "✗ À retravailler" : "◐ Presque"} · ${k} (${x.ok}/${x.total})`; acquis.appendChild(sp); });
+    zone.appendChild(acquis);
+  }
   S.questions.forEach((q, i) => {
     const d = r.details[i];
     const art = document.createElement("article");
     art.className = "cor" + (d.points === d.max ? " plein" : d.points === 0 ? " zero" : " partiel");
     const h = document.createElement("header");
     const t = document.createElement("strong"); t.textContent = `Question ${i + 1} · ${q.titre}`;
+    if (enGroupe() && membres().length > 1) { const w = document.createElement("span"); w.className = "cor-qui"; w.textContent = ` · 🖱️ ${souris(i).prenom || souris(i).id}`; t.appendChild(w); }
     const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = `${virgule(d.points)} / ${d.max}`;
     h.append(t, pts);
     art.appendChild(h);

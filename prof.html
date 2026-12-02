@@ -326,7 +326,7 @@ select#choix-eleve { border: 1.5px solid var(--trait); border-radius: 8px; paddi
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="config.js?v=20261015b"></script>
-<script src="evaluations.js?v=20261126b"></script>
+<script src="evaluations.js?v=20261202a"></script>
 <script>window.PARCOURS_PYTHON = window.PARCOURS;</script>
 <script src="algorigrammes.js?v=20261015b"></script>
 <script src="blocs-moteur.js?v=20261015b"></script>
@@ -491,9 +491,9 @@ $("b-actualiser").addEventListener("click", charger);
 const NOM_EV_BLOQUE = ev => ev === "defi-algo" ? "du défi (avec son binôme)" : "de l'évaluation";
 function elevesBloques() {
   const lignes = (BRUT && BRUT.evaluations && BRUT.evaluations.lignes) || [], st = {};
-  lignes.forEach(([t, id, ev, type]) => {
+  lignes.forEach(([t, id, ev, type, contenu]) => {
     const k = id + "|" + ev, x = st[k] || (st[k] = { id, ev, inc: 0, deb: 0, rendu: false });
-    if (type === "incident") x.inc = Math.max(x.inc, t); else if (type === "deblocage") x.deb = Math.max(x.deb, t); else if (type === "rendu") x.rendu = true;
+    if (type === "incident") { x.inc = Math.max(x.inc, t); try { const c = JSON.parse(contenu || "{}"); if (c.groupe) x.groupe = c.groupe; } catch {} } else if (type === "deblocage") x.deb = Math.max(x.deb, t); else if (type === "rendu") x.rendu = true;
   });
   const parId = Object.fromEntries(((BRUT && BRUT.eleves) || []).map(e => [e.id, e]));
   // Défi : on ne garde que les blocages des 2 dernières heures.
@@ -514,7 +514,7 @@ function dessinerBloques() {
   l.sort((a, b) => a.inc - b.inc).forEach(x => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "bouton plein";
-    b.textContent = `Débloquer ${[x.e.prenom, x.e.nom].filter(Boolean).join(" ") || x.id} (${x.e.classe}) · sorti ${NOM_EV_BLOQUE(x.ev)} à ${new Date(x.inc).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+    b.textContent = `Débloquer ${[x.e.prenom, x.e.nom].filter(Boolean).join(" ") || x.id} (${x.e.classe})${x.groupe ? " · poste du groupe " + x.groupe : ""} · sorti ${NOM_EV_BLOQUE(x.ev)} à ${new Date(x.inc).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
     b.addEventListener("click", () => debloquerEleve(x.id, x.ev, b));
     z.appendChild(b);
   });
@@ -1056,6 +1056,14 @@ function dessinerEvaluation(liste) {
     { cle: "statut", titre: "Statut", sensDefaut: "asc", valeur: x => ordreStatut[x.statut],
       rendu: (td, x) => { const [c, l] = libStatut[x.statut]; td.innerHTML = `<span class="etat ${c}"></span>`; td.firstChild.textContent = l + (x.rendu && x.rendu.auto === "sorties" ? " (arrêtée : 3 sorties)" : x.rendu && x.rendu.auto ? " (temps écoulé)" : "");
         if (x.statut === "bloque") { const b = document.createElement("button"); b.type = "button"; b.className = "bouton plein"; b.style.cssText = "margin-left:.4rem;padding:.2rem .6rem;font-size:.85rem"; b.textContent = "Débloquer"; b.addEventListener("click", ev => { ev.stopPropagation(); debloquerEleve(x.s.id, meta.id, b); }); td.appendChild(b); } } },
+    ...(meta.groupe ? [{ cle: "groupe", titre: "Groupe", valeur: x => x.rendu && x.rendu.groupe ? x.rendu.groupe.map(g => g.prenom).join(" ") : "",
+      rendu: (td, x) => {
+        // Évaluation en groupe : avec qui, et la note du groupe sur toutes les questions (la note de l'élève porte sur SES questions).
+        if (!x.rendu || !x.rendu.groupe) return;
+        const autres = x.rendu.groupe.filter(g => g.id !== x.s.id).map(g => g.prenom || g.id);
+        td.textContent = autres.length ? "avec " + autres.join(", ") : "seul(e)";
+        const sm = document.createElement("small"); sm.textContent = `groupe : ${String(x.rendu.noteGroupe20).replace(".", ",")} / 20`; td.appendChild(sm);
+      } }] : []),
     { cle: "temps", titre: "Tiers-temps", valeur: x => tiersDe(x.s.id) ? 1 : 0,
       rendu: (td, x) => {
         // Affichage seul : la liste des élèves au tiers-temps est dans le script Google (rien à cocher).
@@ -1089,7 +1097,8 @@ function dessinerDetailEval(etats, meta) {
   if (!x) return;
   $("evd-nom").textContent = nomComplet(x.s);
   $("evd-info").textContent = `${x.s.classe} · ` + (x.debut ? `commencé à ${dateHeure(x.debut)}` : "pas commencé") +
-    (x.rendu ? ` · rendu à ${dateHeure(x.rendu.t)}${x.rendu.auto ? " (fin du temps)" : ""} · note ${String(noteSur20(x.rendu)).replace(".", ",")} / 20` : "");
+    (x.rendu ? ` · rendu à ${dateHeure(x.rendu.t)}${x.rendu.auto ? " (fin du temps)" : ""} · note ${String(noteSur20(x.rendu)).replace(".", ",")} / 20` : "") +
+    (x.rendu && x.rendu.groupe ? ` (sur ses ${(x.rendu.details || []).length} questions à la souris) · groupe : ${x.rendu.groupe.map(g => g.prenom || g.id).join(", ")}, note du groupe ${String(x.rendu.noteGroupe20).replace(".", ",")} / 20` : "");
   const zi = $("evd-incidents");
   zi.innerHTML = "";
   if (x.incidents.length) {
@@ -1116,7 +1125,7 @@ function dessinerDetailEval(etats, meta) {
     if (d.erreur) infos.push("erreur : " + (typeof nomErreur === "function" ? nomErreur(d.erreur) : d.erreur));
     art.querySelector("header span").textContent = infos.join(" · ");
     art.querySelector(".pts").textContent = `${String(d.points).replace(".", ",")} / ${d.max}`;
-    const rep = x.rendu.reponses ? x.rendu.reponses[k] : undefined;
+    const rep = x.rendu.reponses ? x.rendu.reponses[x.rendu.groupe ? q - 1 : k] : undefined;
     art.querySelector("pre").textContent = rep !== undefined && String(rep).trim() ? rep : "(pas de réponse)";
     zr.appendChild(art);
   });
@@ -1128,10 +1137,11 @@ $("b-csv-eval").addEventListener("click", () => {
   const meta = LISTE_EVALS.find(e => e.id === EVAL_CHOISIE);
   if (!meta) return;
   const etats = etatsEvaluation(calculer(), meta.id);
-  const entete = ["identifiant", "classe", "prenom", "nom", "statut", "note_sur_20", "incidents", ...Array.from({ length: meta.nb }, (_, k) => "q" + (k + 1))];
+  const entete = ["identifiant", "classe", "prenom", "nom", "statut", "note_sur_20", ...(meta.groupe ? ["groupe", "note_groupe_sur_20"] : []), "incidents", ...Array.from({ length: meta.nb }, (_, k) => "q" + (k + 1))];
   const lib = { rendu: "rendue", bloque: "bloque", encours: "en cours", non: "pas commence" };
   const echap = v => { const s = String(v ?? ""); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const lignes = etats.map(x => [x.s.id, x.s.classe, x.s.prenom, x.s.nom, lib[x.statut], x.rendu ? String(noteSur20(x.rendu)).replace(".", ",") : "", x.incidents.length,
+  const lignes = etats.map(x => [x.s.id, x.s.classe, x.s.prenom, x.s.nom, lib[x.statut], x.rendu ? String(noteSur20(x.rendu)).replace(".", ",") : "",
+    ...(meta.groupe ? [x.rendu && x.rendu.groupe ? x.rendu.groupe.map(g => g.prenom || g.id).join(" + ") : "", x.rendu && x.rendu.groupe ? String(x.rendu.noteGroupe20).replace(".", ",") : ""] : []), x.incidents.length,
     ...Array.from({ length: meta.nb }, (_, k) => { const d = detailQ(x.rendu, k); return d ? String(d.points).replace(".", ",") : ""; })]);
   const csv = "﻿" + [entete, ...lignes].map(l => l.map(echap).join(";")).join("\r\n");
   const a = document.createElement("a");
