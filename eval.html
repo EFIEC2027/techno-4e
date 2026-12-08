@@ -214,6 +214,28 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
 .notes-groupe div { display: flex; justify-content: space-between; gap: 1rem; background: var(--fond); border-radius: 10px; padding: .6rem 1rem; font-weight: 700; }
 .notes-groupe strong { font-size: 1.4rem; }
 .cor-qui { font-weight: 700; color: #8A5A00; }
+/* Questions « construire avec des blocs » */
+#q-construire { display: grid; gap: .6rem; }
+#blockly { height: 500px; border: 1.5px solid var(--trait); border-radius: 10px; overflow: hidden; background: #f9fbfb; }
+#simu { overflow-x: auto; background: #fff; border: 1.5px solid var(--trait); border-radius: 10px; padding: .6rem; }
+#simu svg { max-width: 100%; height: auto; }
+.chrono { max-width: 100%; height: auto; display: block; }
+.chrono .ch-temps { font: 11px 'Atkinson Hyperlegible', sans-serif; fill: var(--doux); text-anchor: middle; }
+.chrono .ch-label { font: 600 13px 'Atkinson Hyperlegible', sans-serif; fill: var(--encre); text-anchor: end; dominant-baseline: central; }
+.chrono .ch-label-capteur { fill: #2a7ea3; }
+.chrono .ch-grille { stroke: var(--trait); stroke-dasharray: 2 3; }
+.chrono .ch-base { stroke: var(--trait); }
+.chrono .ch-haut { fill: #9966FF; }
+.chrono .ch-haut-capteur { fill: #5CB1D6; }
+.chrono .ch-valeur { fill: rgba(153,102,255,.16); stroke: #9966FF; }
+.chrono .ch-valeur-capteur { fill: rgba(92,177,214,.16); stroke: #5CB1D6; }
+.chrono .ch-valeur-vide { fill: none; stroke: var(--trait); stroke-dasharray: 3 3; }
+.chrono .ch-val { font: 12px 'JetBrains Mono', monospace; fill: var(--encre); text-anchor: middle; dominant-baseline: central; }
+.chrono .ch-ok circle { fill: var(--ok); } .chrono .ch-ko circle { fill: var(--ko); }
+.chrono .ch-ok text, .chrono .ch-ko text { fill: #fff; font: 700 11px 'Atkinson Hyperlegible', sans-serif; text-anchor: middle; dominant-baseline: central; }
+.chrono .ch-tete { stroke: #f2c14e; stroke-width: 3; }
+#simu p { margin: 0 0 .4rem; font-weight: 700; }
+.avert { margin: 0; color: #9a4a10; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -308,12 +330,19 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
           <label for="q-reponse">Ta réponse</label>
           <textarea id="q-reponse" spellcheck="false" autocomplete="off"></textarea>
         </div>
+        <div id="q-construire" hidden>
+          <div id="blockly"></div>
+          <p class="avert" id="bk-avert" hidden></p>
+          <div id="simu" hidden></div>
+        </div>
         <div id="q-code" hidden>
           <div class="editeur"><textarea id="code"></textarea></div>
         </div>
         <div class="actions">
           <button class="bouton" id="b-executer" type="button" hidden>Exécuter</button>
           <button class="bouton" id="b-depart" type="button" hidden>Revenir au code de départ</button>
+          <button class="bouton" id="b-voir" type="button" hidden>Tester : voir ce que fait l'objet</button>
+          <button class="bouton" id="b-bk-depart" type="button" hidden>Revenir au départ</button>
           <span class="espace"></span>
           <button class="bouton" id="b-prec" type="button">← Précédente</button>
           <button class="bouton plein" id="b-suiv" type="button">Suivante →</button>
@@ -367,6 +396,10 @@ pre.programme { font-size: 1rem; line-height: 1.6; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/fr.js"></script>
 <script src="config.js?v=20261015b"></script>
 <script src="blocs-moteur.js?v=20261015b"></script>
 <script src="evaluations.js?v=20261208b"></script>
@@ -787,9 +820,11 @@ function afficherQuestion(i) {
   $("q-schema").innerHTML = q.schema ? Schema.dessiner(q.schema) : "";
   $("q-blocs").hidden = !q.blocs;
   $("q-blocs").innerHTML = q.blocs && window.Blocs ? Blocs.enHTML(q.blocs.prog, q.blocs.objet) : "";
-  const code = q.type === "code", qcm = q.type === "qcm";
+  const code = q.type === "code", qcm = q.type === "qcm", bk = q.type === "blocs";
+  $("q-construire").hidden = !bk; $("b-voir").hidden = !bk; $("b-bk-depart").hidden = !bk; $("simu").hidden = true; $("bk-avert").hidden = true;
+  if (bk) chargerConstruction(q, i);
   $("q-programme").hidden = code || !q.programme;
-  $("q-texte").hidden = code || qcm;
+  $("q-texte").hidden = code || qcm || bk;
   $("q-qcm").hidden = !qcm;
   $("q-code").hidden = !code;
   $("b-executer").hidden = !code;
@@ -800,7 +835,7 @@ function afficherQuestion(i) {
     editeur.setValue(r !== undefined && String(r).trim() ? r : (q.depart || ""));
     editeur.clearHistory();
     setTimeout(() => { editeur.refresh(); editeur.focus(); }, 0);
-  } else {
+  } else if (!bk) {
     $("q-programme").textContent = q.programme || "";
     if (qcm) dessinerChoix(q, i);
     else $("q-reponse").value = S.reponses[i] || "";
@@ -809,6 +844,84 @@ function afficherQuestion(i) {
   $("b-suiv").hidden = i === S.questions.length - 1;
   dessinerListe();
   $("question").scrollTop = 0;
+}
+/* ---------- Construire avec des blocs (comme dans les exercices) ---------- */
+let ws = null, bkChargement = false;
+function initBlockly() {
+  if (ws || !window.Blockly) return;
+  const theme = Blockly.Theme.defineTheme("techno-eval", { base: Blockly.Themes.Classic,
+    fontStyle: { family: "'Atkinson Hyperlegible', 'Segoe UI', sans-serif", weight: "bold", size: 12 },
+    componentStyles: { workspaceBackgroundColour: "#f9fbfb", toolboxBackgroundColour: "#ffffff", flyoutBackgroundColour: "#eef3f2", flyoutOpacity: 1 } });
+  ws = Blockly.inject("blockly", { toolbox: { kind: "categoryToolbox", contents: [] }, renderer: "zelos", theme, trashcan: true, sounds: false,
+    zoom: { controls: true, wheel: false, startScale: 0.8, maxScale: 1.4, minScale: 0.4 }, media: "https://cdn.jsdelivr.net/npm/blockly@10.4.3/media/",
+    move: { scrollbars: true, drag: true, wheel: true }, grid: { spacing: 24, length: 2, colour: "#dfe8e8", snap: false } });
+  ws.addChangeListener(e => {
+    if (bkChargement || e.isUiEvent) return;
+    const q = S.questions[S.actuelle];
+    if (!q || q.type !== "blocs" || S.verrouille) return;
+    S.reponses[S.actuelle] = JSON.stringify(Blockly.serialization.workspaces.save(ws));
+    modifie(); dessinerListe();
+  });
+  window.addEventListener("resize", () => ws && Blockly.svgResize(ws));
+}
+function chargerConstruction(q, i, depart) {
+  initBlockly();
+  if (!ws) return;
+  bkChargement = true;
+  Blocs.fixerObjet(q.objet);
+  ws.updateToolbox(Blocs.boiteOutils({ objet: q.objet, blocs: q.outils }));
+  ws.clear();
+  let etat = null;
+  if (!depart && S.reponses[i]) { try { etat = JSON.parse(S.reponses[i]); } catch { etat = null; } }
+  try { Blockly.serialization.workspaces.load(etat || Blocs.depuisAbrege(q.depart || [], q.objet), ws); }
+  catch { Blockly.serialization.workspaces.load(Blocs.depuisAbrege(q.depart || [], q.objet), ws); }
+  (q.objet.variables || []).forEach(v => { if (!ws.getVariable(v)) ws.createVariable(v); });
+  setTimeout(() => { Blockly.svgResize(ws); ws.scrollCenter(); bkChargement = false; }, 0);
+}
+$("b-bk-depart").addEventListener("click", () => {
+  const q = S.questions[S.actuelle];
+  if (!q || q.type !== "blocs" || S.verrouille) return;
+  chargerConstruction(q, S.actuelle, true);
+  setTimeout(() => { S.reponses[S.actuelle] = JSON.stringify(Blockly.serialization.workspaces.save(ws)); modifie(); dessinerListe(); }, 20);
+});
+$("b-voir").addEventListener("click", () => {
+  const q = S.questions[S.actuelle];
+  if (!q || q.type !== "blocs" || !ws) return;
+  Blocs.fixerObjet(q.objet);
+  const c = Blocs.compiler(ws);
+  const av = [...(c.problemes || [])];
+  if (c.isoles) av.push("Des blocs ne sont pas accrochés sous un bloc « quand … » : ils ne seront pas exécutés.");
+  $("bk-avert").textContent = av.join(" "); $("bk-avert").hidden = !av.length;
+  const test = q.tests[0];
+  const res = c.code ? Blocs.executer(c.code, test, q.objet) : null;
+  const z = $("simu"); z.innerHTML = "";
+  const p = document.createElement("p");
+  p.textContent = !res ? "Le programme ne peut pas démarrer." : res.erreur === "boucle" ? "Ton programme tourne sans fin : une boucle se répète sans attendre." : `Ce que fait l'objet (scénario : ${(test.nom || "essai").replace(/ \((début|fin)\)$/, "")}). Tu ne sais pas si c'est juste : à toi de comparer avec la consigne.`;
+  z.appendChild(p);
+  if (res && res.erreur !== "boucle") { const d = document.createElement("div"); d.innerHTML = Blocs.chronogramme(test, res, q.objet); z.appendChild(d); }
+  z.hidden = false;
+});
+function corrigerBlocs(q, rep) {
+  Blocs.fixerObjet(q.objet);
+  const w = new Blockly.Workspace();
+  let texte = "";
+  try {
+    let etat = null; try { etat = rep ? JSON.parse(rep) : null; } catch { etat = null; }
+    Blockly.serialization.workspaces.load(etat || Blocs.depuisAbrege(q.depart || [], q.objet), w);
+    (q.objet.variables || []).forEach(v => { if (!w.getVariable(v)) w.createVariable(v); });
+    texte = Blocs.enTexte(w);
+    const c = Blocs.compiler(w);
+    if (!c.code) return { q: q.num, v: q.version, points: 0, max: q.points, tests: `0/${q.tests.length}`, regles: [], texte };
+    const res = Blocs.verifierTests(c.code, q);
+    const ok = res.filter(r => r.ok).length;
+    const regles = Blocs.regles(c.types, q);
+    let pts = q.points * ok / q.tests.length;
+    if (regles.length) pts = pts / 2;
+    pts = Math.round(pts * 2) / 2;
+    return { q: q.num, v: q.version, points: pts, max: q.points, tests: `${ok}/${q.tests.length}`, regles, texte };
+  } catch (e) {
+    return { q: q.num, v: q.version, points: 0, max: q.points, tests: `0/${q.tests.length}`, regles: [], texte, erreur: String(e) };
+  } finally { w.dispose(); }
 }
 $("b-prec").addEventListener("click", () => afficherQuestion(Math.max(0, S.actuelle - 1)));
 $("b-suiv").addEventListener("click", () => afficherQuestion(Math.min(S.questions.length - 1, S.actuelle + 1)));
@@ -924,6 +1037,7 @@ function normaliserReponse(t) {
 function derniereLigne(t) { const l = String(t).replace(/\r/g, "").split("\n").map(x => x.trimEnd()).filter(x => x !== ""); return l.length ? l[l.length - 1] : ""; }
 
 async function corrigerQuestion(q, rep) {
+  if (q.type === "blocs") return corrigerBlocs(q, rep);
   if (q.type === "qcm") {
     const ok = rep === q.bonneReponse;
     return { q: q.num, v: q.version, points: ok ? q.points : 0, max: q.points, juste: ok };
@@ -1160,6 +1274,13 @@ function afficherCorrection() {
       if (q.programme) corps.appendChild(bloc("Le programme", q.programme, "prog"));
       corps.appendChild(bloc("Ta réponse", (S.reponses[i] || "").trim() || "(pas de réponse)"));
       corps.appendChild(bloc("Bonne réponse", q.attendu, "bon"));
+    } else if (q.type === "blocs") {
+      corps.appendChild(bloc("Ton programme", d.texte || "(pas de réponse)"));
+      if (q.solution && window.Blocs) { const t = document.createElement("p"); t.className = "cor-info"; t.textContent = "Une solution :"; corps.appendChild(t);
+        const z = document.createElement("div"); z.className = "bk-zone"; z.innerHTML = Blocs.enHTML(q.solution, q.objet); corps.appendChild(z); }
+      const infos = [`Tests réussis : ${d.tests}`];
+      if (d.regles && d.regles.length) infos.push("Consigne non respectée : " + d.regles.join(" ") + " (points divisés par 2)");
+      const p = document.createElement("p"); p.className = "cor-info"; p.textContent = infos.join(" · "); corps.appendChild(p);
     } else {
       const rep = S.reponses[i] !== undefined && String(S.reponses[i]).trim() ? S.reponses[i] : "(pas de réponse)";
       corps.appendChild(bloc("Ton programme", rep));
