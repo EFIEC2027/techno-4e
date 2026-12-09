@@ -98,7 +98,7 @@
 <script src="schema.js?v=20261015b"></script>
 <script src="algorigrammes.js?v=20261015b"></script>
 <script src="blocs.js?v=20261110a"></script>
-<script src="entrainement.js?v=20261208a"></script>
+<script src="entrainement.js?v=20261209a"></script>
 <script src="remediation.js?v=20261110b"></script>
 <script src="defi.js?v=20261118a"></script>
 <script src="commun.js?v=20261110a"></script>
@@ -658,7 +658,7 @@ function verifierSansBlocs() {
   if (vide) { boite(false, "Réponds d'abord à la question."); return; }
   const nouveau = finEssai(exo, reussi, ok, total, reussi ? "" : "Reponse", typeof rep === "string" ? rep : JSON.stringify(rep));
   const b = boite(reussi, reussi ? (nouveau ? "Bonne réponse !" : "Toujours juste.") : "Pas encore.",
-    [reussi ? exo.explication : (detail ? detail + " " : "") + "Relis l'algorigramme en suivant les flèches. Tu peux demander un indice."]);
+    [reussi ? exo.explication : (detail ? detail + " " : "") + (exo.schema ? "Relis l'algorigramme en suivant les flèches." : "Relis le programme bloc par bloc, en notant les valeurs à chaque tour.") + " Tu peux demander un indice."]);
   if (reussi) b.appendChild(boutonSuivant(exo));
   b.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
