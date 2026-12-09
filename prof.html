@@ -493,7 +493,7 @@ function elevesBloques() {
   const lignes = (BRUT && BRUT.evaluations && BRUT.evaluations.lignes) || [], st = {};
   lignes.forEach(([t, id, ev, type, contenu]) => {
     const k = id + "|" + ev, x = st[k] || (st[k] = { id, ev, inc: 0, deb: 0, rendu: false });
-    if (type === "incident") { x.inc = Math.max(x.inc, t); try { const c = JSON.parse(contenu || "{}"); if (c.groupe) x.groupe = c.groupe; } catch {} } else if (type === "deblocage") x.deb = Math.max(x.deb, t); else if (type === "rendu") x.rendu = true; else if (type === "reprise") { x.rendu = false; x.inc = 0; }
+    if (type === "incident") { x.inc = Math.max(x.inc, t); try { const c = JSON.parse(contenu || "{}"); if (c.groupe) x.groupe = c.groupe; } catch {} } else if (type === "deblocage") x.deb = Math.max(x.deb, t); else if (type === "rendu") x.rendu = true; else if (type === "reprise") { x.rendu = false; x.inc = 0; } else if (type === "blocage") x.inc = Math.max(x.inc, t);
   });
   const parId = Object.fromEntries(((BRUT && BRUT.eleves) || []).map(e => [e.id, e]));
   // Défi : on ne garde que les blocages des 2 dernières heures.
@@ -535,6 +535,18 @@ async function basculerTiers(id, actif, bouton) {
     const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "prof", cle: CLE, op: "tiersTemps", id, actif }) });
     const d = await r.json();
     if (!d.ok) alert(d.erreur === "operation" ? "Votre script Google n'est pas à jour : recollez Code.gs et déployez une nouvelle version." : "Impossible : " + d.erreur);
+  } catch { alert("Connexion impossible."); }
+  await charger();
+}
+async function bloquerEleve(x, ev, bouton) {
+  if (DEMO) { alert("Mode démonstration : rien n'est envoyé."); return; }
+  const nom = nomComplet(x.s);
+  if (!confirm(`Bloquer ${nom} ?\nSon écran d'évaluation se verrouille (en 30 secondes au plus) jusqu'à ce que vous cliquiez sur « Débloquer ». Ses réponses sont gardées et le chrono continue.`)) return;
+  if (bouton) { bouton.disabled = true; bouton.textContent = "…"; }
+  try {
+    const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "prof", cle: CLE, op: "bloquer", id: x.s.id, evaluation: ev }) });
+    const d = await r.json();
+    if (!d.ok) alert(d.erreur === "operation" ? "Votre script Google n'est pas à jour : recollez Code.gs et déployez une nouvelle version." : d.erreur === "deja_rendue" ? "Cette copie est déjà rendue." : "Impossible : " + d.erreur);
   } catch { alert("Connexion impossible."); }
   await charger();
 }
@@ -1013,7 +1025,7 @@ const detailQ = (r, k) => r && r.details ? (r.details.find(d => d.q === k + 1) |
 
 function etatsEvaluation(liste, evId) {
   const ev = (BRUT.evaluations && BRUT.evaluations.lignes) || [];
-  const parId = Object.fromEntries(liste.map(s => [s.id, { s, debut: null, rendu: null, incidents: [], deblocages: [] }]));
+  const parId = Object.fromEntries(liste.map(s => [s.id, { s, debut: null, rendu: null, incidents: [], deblocages: [], blocages: [] }]));
   ev.forEach(([t, id, e, type, contenu]) => {
     const x = parId[id];
     if (!x || e !== evId) return;
@@ -1022,11 +1034,12 @@ function etatsEvaluation(liste, evId) {
     if (type === "debut" && !x.debut) x.debut = t;
     else if (type === "rendu") { x.rendu = { t, ...(c || {}) }; if (x.reprise) x.reprise.finie = true; }
     else if (type === "incident") x.incidents.push({ t, ...(c || {}) });
-    else if (type === "reprise") { x.ancienRendu = x.rendu || x.ancienRendu; x.rendu = null; x.reprise = { t, minutes: Number(contenu) || 10 }; x.incidents = []; x.deblocages = []; }
+    else if (type === "reprise") { x.ancienRendu = x.rendu || x.ancienRendu; x.rendu = null; x.reprise = { t, minutes: Number(contenu) || 10 }; x.incidents = []; x.deblocages = []; x.blocages = []; }
     else if (type === "deblocage") x.deblocages.push(t);
+    else if (type === "blocage") x.blocages.push(t);
   });
   return Object.values(parId).map(x => {
-    const dernierI = Math.max(0, ...x.incidents.map(i => i.t)), dernierD = Math.max(0, ...x.deblocages);
+    const dernierI = Math.max(0, ...x.incidents.map(i => i.t), ...(x.blocages || [])), dernierD = Math.max(0, ...x.deblocages);
     x.bloque = !x.rendu && dernierI > dernierD;
     x.statut = x.rendu ? "rendu" : x.bloque ? "bloque" : x.debut ? "encours" : "non";
     return x;
@@ -1073,6 +1086,7 @@ function dessinerEvaluation(liste) {
     { cle: "statut", titre: "Statut", sensDefaut: "asc", valeur: x => ordreStatut[x.statut],
       rendu: (td, x) => { const [c, l] = libStatut[x.statut]; td.innerHTML = `<span class="etat ${c}"></span>`; td.firstChild.textContent = l + (x.reprise && !x.rendu ? ` (copie rouverte : +${x.reprise.minutes} min)` : x.reprise ? " (après reprise)" : "") + (x.rendu && x.rendu.auto === "sorties" ? " (arrêtée : 3 sorties)" : x.rendu && x.rendu.auto ? " (temps écoulé)" : "");
         if (x.debut && !x.bloque) { const br = document.createElement("button"); br.type = "button"; br.className = "bouton"; br.style.cssText = "margin-left:.4rem;padding:.2rem .6rem;font-size:.85rem"; br.textContent = "↻ Rouvrir"; br.title = "Rouvrir la copie : réponses gardées + minutes en plus"; br.addEventListener("click", ev => { ev.stopPropagation(); reprendreEleve(x, meta.id, br); }); td.appendChild(br); }
+        if (x.statut === "encours") { const bb = document.createElement("button"); bb.type = "button"; bb.className = "bouton"; bb.style.cssText = "margin-left:.4rem;padding:.2rem .6rem;font-size:.85rem;color:#b42318;border-color:#b42318"; bb.textContent = "🔒 Bloquer"; bb.title = "Verrouiller l'écran de l'élève jusqu'à ce que vous le débloquiez"; bb.addEventListener("click", ev => { ev.stopPropagation(); bloquerEleve(x, meta.id, bb); }); td.appendChild(bb); }
         if (x.statut === "bloque") { const b = document.createElement("button"); b.type = "button"; b.className = "bouton plein"; b.style.cssText = "margin-left:.4rem;padding:.2rem .6rem;font-size:.85rem"; b.textContent = "Débloquer"; b.addEventListener("click", ev => { ev.stopPropagation(); debloquerEleve(x.s.id, meta.id, b); }); td.appendChild(b); } } },
     ...(meta.groupe ? [{ cle: "groupe", titre: "Groupe", valeur: x => x.rendu && x.rendu.groupe ? x.rendu.groupe.map(g => g.prenom).join(" ") : "",
       rendu: (td, x) => {

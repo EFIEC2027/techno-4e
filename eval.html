@@ -1000,6 +1000,15 @@ document.addEventListener("keydown", e => {
   }
 }, true);
 
+/* Blocage à distance : le professeur peut bloquer un élève depuis son tableau de bord (relu toutes les 30 s). */
+setInterval(async () => {
+  if (!S.debut || !S.actif || S.termine || S.verrouille || !S.eleve) return;
+  try {
+    const d = await appelGet({ action: "evalEtat", id: S.eleve.id, code: S.eleve.code });
+    if (d && d.eval && d.eval.id === S.meta.id && d.eval.verrouille && S.actif && !S.verrouille && !S.termine) verrouiller(null, true);
+  } catch {}
+}, 30000);
+
 /* Déblocage à distance : le professeur débloque depuis son tableau de bord (aucun code n'est tapé sur le poste). */
 let minuterieDeblocage = null;
 function attendreDeblocage() {
