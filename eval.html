@@ -580,12 +580,15 @@ async function charger() {
       local.ecrire(cleCo, S.connexion);
     }
     const l = local.lire(cleLocale(), {});
-    const duServeur = d.eval.reponses && d.eval.reponses.version === S.meta.iv ? d.eval.reponses.reponses : {};
+    const duServeur = d.eval.reponses && (d.eval.reponses.version === S.meta.iv || d.eval.reponses.depuisRendu) ? d.eval.reponses.reponses : {};
     const enLocal = l.version === S.meta.iv ? (l.reponses || {}) : {};
     S.reponses = Object.assign({}, duServeur, enLocal);
     if (l.version !== S.meta.iv) l.file = [];
     S.file = l.file || [];
     S.reprise = !!S.debut;
+    // Copie rouverte par le professeur : réponses gardées, « minutes » de plus à partir de la reprise.
+    S.prolong = d.eval.reprise || null;
+    S.premiereReprise = !!(S.prolong && !S.prolong.debut);
     S.verrouille = !!d.eval.verrouille;
     S.incidentsServeur = Number(d.eval.incidents) || 0; S.incidentsLocaux = S.incidentsServeur;
     if (enGroupe()) {
@@ -674,7 +677,7 @@ function consignes() {
   $("cs-titre").textContent = S.meta.titre;
   $("cs-eleve").textContent = enGroupe() ? `${nomsGroupe()} · ${S.eleve.classe}` : `${S.eleve.prenom} · ${S.eleve.classe}`;
   const plus = S.bonus ? ` + ${fmtMin(S.bonus)} de temps supplémentaire (tiers-temps)` : "";
-  $("cs-duree").textContent = S.reprise ? `${S.meta.duree} min${plus} (déjà commencée)` : `${S.meta.duree} min${plus}`;
+  $("cs-duree").textContent = S.prolong ? `${S.prolong.minutes} min de plus : ton professeur a rouvert ta copie, tes réponses sont gardées` : S.reprise ? `${S.meta.duree} min${plus} (déjà commencée)` : `${S.meta.duree} min${plus}`;
   if (S.meta.bilan) $("cs-duree").textContent = `${fmtMin((S.meta.finApres || 22) + (S.bonus || 0))} en tout : ${fmtMin(S.meta.duree + (S.bonus || 0))} maximum pour répondre${S.bonus ? " (tiers-temps compris)" : ""}, puis ton bilan. Le temps compte depuis ta connexion : commence vite !` + (S.reprise ? " (déjà commencée)" : "");
   $("cs-questions").textContent = enGroupe() && membres().length > 1
     ? `${S.meta.nb} questions · chacun en fait ${Math.round(S.meta.nb / membres().length)} (souris : ${membres().map((m, i) => `${i + 1}. ${m.prenom || m.id}`).join(", ")})`
@@ -702,11 +705,12 @@ $("b-commencer").addEventListener("click", async () => {
   const ok = await pleinEcran();
   if (!ok) { csErr.textContent = "Le plein écran est obligatoire. Utilise Chrome, Edge ou Firefox sur un ordinateur, puis réessaie."; csErr.hidden = false; return; }
   $("b-commencer").disabled = true;
-  if (!S.debut) {
+  if (!S.debut || (S.prolong && !S.prolong.debut)) {
     try {
       const d = await appelPost({ action: "evalEvenement", id: S.eleve.id, code: S.eleve.code, evaluation: S.meta.id, type: "debut" });
       if (!d.ok) throw new Error(d.erreur);
       S.debut = d.debut;
+      if (S.prolong && d.debutReprise) S.prolong.debut = d.debutReprise;
     } catch (e) {
       csErr.textContent = e.message === "fermee" ? "L'évaluation vient d'être fermée par ton professeur." : "Impossible de démarrer : vérifie la connexion puis réessaie.";
       csErr.hidden = false;
@@ -760,7 +764,7 @@ function demarrerEpreuve() {
   if (enGroupe() && !S.reprise) evenement("sauvegarde", { version: S.meta.iv, reponses: S.reponses, groupe: membres().map(m => m.id) });
   tic();
   if (S.verrouille) verrouiller(null, true);
-  else if (S.reprise) incident("reprise", true);
+  else if (S.reprise && !S.premiereReprise) incident("reprise", true);
 }
 
 function dessinerChoix(q, i) {
@@ -951,7 +955,8 @@ function tic() {
   if (!S.debut || S.termine) return;
   const bonus = S.bonus || 0;   // tiers-temps : un tiers de la durée de l'épreuve en plus
   let limite = S.debut + (S.meta.duree + bonus) * 60000;
-  if (S.meta.bilan && S.connexion) limite = Math.min(limite, S.connexion + ((S.meta.finApres || 22) - S.meta.bilan + bonus) * 60000);
+  if (S.prolong && S.prolong.debut) limite = S.prolong.debut + S.prolong.minutes * 60000;
+  else if (S.meta.bilan && S.connexion) limite = Math.min(limite, S.connexion + ((S.meta.finApres || 22) - S.meta.bilan + bonus) * 60000);
   const reste = Math.max(0, limite - maintenant());
   const m = Math.floor(reste / 60000), s = Math.floor(reste / 1000) % 60;
   $("ep-chrono").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
