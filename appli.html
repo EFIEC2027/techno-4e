@@ -12,7 +12,11 @@
 <style>
 /* Appli Studio : bandeau (énoncé ou consignes), onglets Designer / Blocs, téléphone simulé. */
 body { overflow: hidden; }
-#app { height: 100%; display: grid; grid-template-rows: auto auto 1fr; }
+#app { height: 100%; display: grid; grid-template-rows: auto auto auto 1fr; }
+.replier { justify-self: end; margin: -1px 14px 0 0; border: 1px solid var(--trait); border-top: 0; background: var(--papier); border-radius: 0 0 8px 8px; font-size: .8rem; padding: .1rem .7rem; cursor: pointer; color: var(--doux); position: relative; z-index: 2; }
+.bandeau.replie { display: none; }
+.cadre-tel { width: 100%; display: flex; justify-content: center; overflow: hidden; }
+.cadre-tel .tel { transform-origin: top center; }
 .barre { display: flex; align-items: center; gap: .8rem; padding: .5rem 14px; background: var(--papier); border-bottom: 1px solid var(--trait); flex-wrap: wrap; }
 .marque { font-family: var(--f-titre); font-weight: 800; font-size: 1.1rem; display: flex; gap: .5rem; align-items: center; }
 .marque img { width: 32px; height: 32px; border-radius: 7px; }
@@ -52,7 +56,7 @@ body { overflow: hidden; }
 .arbre li.sel { background: var(--surligne-doux); font-weight: 700; }
 .arbre li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arbre li button { border: 0; background: none; cursor: pointer; padding: 0 .15rem; font-size: .85rem; opacity: .7; }
-.centre { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; padding: .6rem; overflow-y: auto; min-height: 0; gap: .4rem; }
+.centre { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; padding: .6rem; overflow-y: auto; min-height: 0; gap: .4rem; }
 .ecrans-onglets { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
 .ecrans-onglets button { border: 1.5px solid var(--trait); background: var(--fond); border-radius: 99px; padding: .2rem .8rem; cursor: pointer; font-size: .88rem; }
 .ecrans-onglets button.actif { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -65,7 +69,7 @@ body { overflow: hidden; }
 .props input[type=text], .props input[type=number], .props select { border: 1.5px solid var(--trait); border-radius: 8px; padding: .35rem .5rem; background: var(--papier); font-weight: 400; }
 .props .aide { font-size: .85rem; color: var(--doux); }
 #blockly { height: 100%; min-height: 300px; }
-.simu { border-left: 1px solid var(--trait); padding: .6rem; overflow-y: auto; display: grid; gap: .5rem; justify-items: center; align-content: start; background: var(--fond); }
+.simu { border-left: 1px solid var(--trait); padding: .5rem; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: .4rem; justify-items: center; background: var(--fond); min-height: 0; }
 .capteurs { width: 100%; max-width: 330px; background: var(--papier); border: 1px solid var(--trait); border-radius: 10px; padding: .5rem .7rem; display: grid; gap: .4rem; font-size: .88rem; }
 .capteurs .ligne { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
 .erreurs { width: 100%; max-width: 330px; }
@@ -90,7 +94,9 @@ body { overflow: hidden; }
 .secousse { animation: secouer .4s; }
 @keyframes secouer { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
 #attente { display: grid; place-items: center; height: 100%; color: var(--doux); }
-@media (max-width: 1100px) { #vue-design { grid-template-columns: 180px 1fr 240px; } #vue-blocs { grid-template-columns: 1fr 320px; } .tel { transform: scale(.9); transform-origin: top center; } }
+@media (max-width: 1100px) { #vue-design { grid-template-columns: 180px 1fr 240px; } #vue-blocs { grid-template-columns: 1fr 320px; } }
+.vue, #vue-design, #vue-blocs { min-height: 0; }
+.espace { min-height: 0; } .vue { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -106,6 +112,7 @@ body { overflow: hidden; }
     </div>
   </header>
   <section class="bandeau" id="bandeau"></section>
+  <button type="button" class="replier" id="b-replier" title="Réduire ou afficher l'énoncé">▲ Réduire l'énoncé</button>
   <div class="espace">
     <nav class="onglets"><button type="button" id="o-design" class="actif">🎨 Designer</button><button type="button" id="o-blocs">🧩 Blocs et test</button></nav>
     <div class="vue">
@@ -118,7 +125,7 @@ body { overflow: hidden; }
         </aside>
         <div class="centre">
           <div class="ecrans-onglets" id="ecrans"></div>
-          <div id="tel-design"></div>
+          <div class="cadre-tel" id="tel-design"></div>
           <div class="invisibles" id="invisibles"></div>
         </div>
         <aside class="props" id="props"></aside>
@@ -126,14 +133,12 @@ body { overflow: hidden; }
       <div id="vue-blocs" hidden>
         <div id="blockly"></div>
         <aside class="simu">
-          <div class="actions"><button class="bouton plein" type="button" id="b-relancer">▶ Relancer l'appli</button><label style="display:flex;gap:.3rem;align-items:center;font-size:.88rem"><input type="checkbox" id="voix" checked> Voix</label></div>
-          <div id="tel-simu"></div>
-          <div class="capteurs">
-            <strong>📡 Capteurs simulés</strong>
-            <div class="ligne"><button class="bouton" type="button" id="b-secouer">📳 Secouer</button><span id="ecran-courant" style="color:var(--doux)"></span></div>
+          <div class="actions"><button class="bouton plein" type="button" id="b-relancer">▶ Relancer</button><button class="bouton" type="button" id="b-secouer">📳 Secouer</button><label style="display:flex;gap:.3rem;align-items:center;font-size:.88rem"><input type="checkbox" id="voix" checked> Voix</label></div>
+          <div class="cadre-tel" id="tel-simu"></div>
+          <details class="capteurs"><summary><strong>📡 Inclinaison</strong> <span id="ecran-courant" style="color:var(--doux)"></span></summary>
             <label>Inclinaison X <input type="range" min="-10" max="10" value="0" id="incl-x"></label>
             <label>Inclinaison Y <input type="range" min="-10" max="10" value="0" id="incl-y"></label>
-          </div>
+          </details>
           <div class="erreurs" id="erreurs"></div>
         </aside>
       </div>
@@ -215,6 +220,20 @@ $("b-secouer").onclick = () => { if (!S.sim) return; const t = $("tel-simu").que
 $("incl-x").oninput = $("incl-y").oninput = () => S.sim && S.sim.incliner(Number($("incl-x").value), Number($("incl-y").value));
 $("voix").onchange = () => { if (S.sim) S.sim.o.voix = $("voix").checked; };
 setInterval(majEcranCourant, 500);
+
+/* ---------- Le téléphone tient toujours en entier dans sa colonne ---------- */
+function ajusterTelephones() {
+  document.querySelectorAll(".cadre-tel").forEach(c => {
+    const t = c.querySelector(".tel"); if (!t || !c.offsetParent) return;
+    const h = c.clientHeight, w = c.clientWidth;
+    const e = Math.max(.45, Math.min(1, (h - 6) / 510, (w - 6) / 290));
+    t.style.transform = `scale(${e})`; t.style.marginBottom = `${-510 * (1 - e)}px`;
+  });
+}
+let rafTel = 0;
+new MutationObserver(() => { cancelAnimationFrame(rafTel); rafTel = requestAnimationFrame(ajusterTelephones); }).observe(document.body, { childList: true, subtree: true });
+window.addEventListener("resize", ajusterTelephones);
+$("b-replier").onclick = () => { const r = $("bandeau").classList.toggle("replie"); $("b-replier").textContent = r ? "▼ Afficher l'énoncé" : "▲ Réduire l'énoncé"; setTimeout(() => { Blockly.svgResize(S.ws); ajusterTelephones(); }, 30); };
 
 /* ---------- Onglets ---------- */
 function onglet(nom) {
