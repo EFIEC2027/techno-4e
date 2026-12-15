@@ -17,7 +17,7 @@ window.Appli = (function () {
 
   const EMOJIS = { chat: "🐱", chien: "🐶", soleil: "☀️", pluie: "🌧️", neige: "❄️", pomme: "🍎", "fusée": "🚀", "cœur": "❤️", "étoile": "⭐", content: "😀", triste: "😢",
     "trophée": "🏆", cadeau: "🎁", pouce: "👍", fleur: "🌸", ballon: "⚽", musique: "🎵", maison: "🏠", voiture: "🚗", livre: "📘",
-    panier: "🧺", taupe: "🐹", "fantôme": "👻", alien: "👾", "astéroïde": "🪨", "pièce": "🪙", poisson: "🐟", requin: "🦈", abeille: "🐝", fraise: "🍓", bombe: "💣", dragon: "🐉", licorne: "🦄", explosion: "💥", "trou": "🕳️", lapin: "🐰", "météorite": "☄️", "diamant": "💎" };
+    panier: "🧺", taupe: "🐹", "fantôme": "👻", alien: "👾", "astéroïde": "🪨", "pièce": "🪙", poisson: "🐟", requin: "🦈", abeille: "🐝", fraise: "🍓", bombe: "💣", dragon: "🐉", licorne: "🦄", explosion: "💥", "trou": "🕳️", lapin: "🐰", "météorite": "☄️", "diamant": "💎", perroquet: "🦜", dinosaure: "🦖", singe: "🐵", banane: "🍌", pizza: "🍕", "clown": "🤡", "fou rire": "🤣", "lunettes": "😎", "étonné": "😮", "endormi": "😴", "tournis": "😵‍💫", "baleine": "🐳", "grenouille": "🐸" };
   const IMAGES = Object.keys(EMOJIS).concat(["dé 1", "dé 2", "dé 3", "dé 4", "dé 5", "dé 6", "feu rouge", "feu orange", "feu vert", "balle rouge", "balle bleue", "balle verte", "balle jaune", "raquette", "brique"]);
   function imageSvg(nom) {
     let corps;
@@ -38,7 +38,9 @@ window.Appli = (function () {
   const SONS = { bip: [[880, .15, "square"]], ding: [[1320, .45, "sine"]], "succès": [[523, .12, "triangle"], [659, .12, "triangle"], [784, .25, "triangle"]],
     erreur: [[220, .18, "square"], [160, .3, "square"]], klaxon: [[392, .45, "sawtooth"]], sonnette: [[988, .15, "sine"], [784, .3, "sine"]], tambour: [[90, .2, "triangle"]],
     "pièce": [[988, .07, "square"], [1319, .22, "square"]], saut: [[392, .07, "square"], [523, .07, "square"], [784, .12, "square"]], laser: [[1400, .06, "sawtooth"], [900, .06, "sawtooth"], [500, .1, "sawtooth"]],
-    explosion: [[110, .12, "sawtooth"], [70, .35, "sawtooth"]], victoire: [[523, .1, "triangle"], [659, .1, "triangle"], [784, .1, "triangle"], [1047, .4, "triangle"]], "perdu": [[392, .18, "triangle"], [330, .18, "triangle"], [262, .45, "triangle"]] };
+    explosion: [[110, .12, "sawtooth"], [70, .35, "sawtooth"]], victoire: [[523, .1, "triangle"], [659, .1, "triangle"], [784, .1, "triangle"], [1047, .4, "triangle"]], "perdu": [[392, .18, "triangle"], [330, .18, "triangle"], [262, .45, "triangle"]],
+    miaou: [[700, .1, "sine"], [950, .16, "sine"], [820, .12, "sine"], [600, .3, "sine"]], ouaf: [[330, .09, "sawtooth"], [260, .16, "sawtooth"]], pouet: [[98, .12, "sawtooth"], [82, .14, "sawtooth"], [92, .1, "sawtooth"], [70, .32, "sawtooth"]],
+    boing: [[180, .06, "sine"], [420, .06, "sine"], [260, .06, "sine"], [520, .22, "sine"]], coucou: [[784, .22, "sine"], [622, .4, "sine"]], "rire": [[600, .08, "square"], [450, .08, "square"], [600, .08, "square"], [450, .08, "square"], [600, .08, "square"], [450, .2, "square"]] };
   let audio = null;
   /* Voix française : on choisit une voix fr dès qu'elles sont chargées (Chrome les charge après coup). */
   let voixFr = null;
