@@ -88,3 +88,43 @@
     ]
   }];
 })();
+
+/* Galerie : des applis toutes prêtes à essayer, puis à modifier (« remix ») en création libre. */
+window.GALERIE_APPLI = [
+  { id: "de", titre: "Le dé qui parle", emoji: "🎲", resume: "Secoue le téléphone (ou appuie) : le dé tombe… et le téléphone annonce le résultat !",
+    app: { nom: "Le dé qui parle", ecrans: [{ nom: "Ecran1", titre: "🎲 Le dé qui parle", fond: "bleu clair", composants: [["Label", "Consigne", { Texte: "Secoue le téléphone !", TailleTexte: 20, Gras: true }], ["Image", "De", { Image: "dé 6", Largeur: 140 }], ["Bouton", "Lancer", { Texte: "Lancer le dé", CouleurFond: "orange", TailleTexte: 20 }], ["Label", "Resultat", { Texte: "", TailleTexte: 28, Gras: true }], ["Accelerometre", "Accelerometre1", {}], ["TexteVersParole", "Voix", {}], ["Son", "Son1", { Source: "tambour" }]] }] },
+    blocs: [["var", "n", 0],
+      ["quand", "Lancer", "Clic", [["var", "n", ["hasard", 1, 6]], ["jouer", "Son1"], ["mettre", "De.Image", ["joindre", "dé ", ["v", "n"]]], ["mettre", "Resultat.Texte", ["joindre", "Tu as fait ", ["v", "n"]]], ["parler", "Voix", ["joindre", "Tu as fait ", ["v", "n"]]], ["si", ["cmp", ["v", "n"], "=", 6], [["parler", "Voix", "Six ! Bravo, tu rejoues !"], ["mettre", "Ecran1.CouleurFond", ["couleur", "jaune"]]], [["mettre", "Ecran1.CouleurFond", ["couleur", "bleu clair"]]]]]],
+      ["quand", "Accelerometre1", "Secousse", [["var", "n", ["hasard", 1, 6]], ["jouer", "Son1"], ["mettre", "De.Image", ["joindre", "dé ", ["v", "n"]]], ["mettre", "Resultat.Texte", ["joindre", "Tu as fait ", ["v", "n"]]], ["parler", "Voix", ["joindre", "Tu as fait ", ["v", "n"]]]]]],
+    essai: [["clic", "Lancer"], ["secouer"]] },
+  { id: "perroquet", titre: "Le perroquet", emoji: "🦜", resume: "Écris n'importe quelle phrase : le perroquet la répète à voix haute.",
+    app: { nom: "Le perroquet", ecrans: [{ nom: "Ecran1", titre: "🦜 Le perroquet", fond: "vert clair", composants: [["Image", "Oiseau", { Image: "musique", Largeur: 90 }], ["ZoneDeTexte", "Phrase", { Indice: "Écris une phrase…" }], ["Bouton", "Repeter", { Texte: "🦜 Répète !", CouleurFond: "vert", TailleTexte: 20 }], ["Label", "Bulle", { Texte: "", TailleTexte: 18, CouleurFond: "blanc" }], ["TexteVersParole", "Voix", {}]] }] },
+    blocs: [["quand", "Ecran1", "Initialisation", [["parler", "Voix", "Coucou ! Écris-moi une phrase."]]],
+      ["quand", "Repeter", "Clic", [["si", ["cmp", ["lire", "Phrase.Texte"], "=", ""], [["parler", "Voix", "Tu n'as rien écrit !"]], [["mettre", "Bulle.Texte", ["joindre", "🦜 ", ["lire", "Phrase.Texte"]]], ["parler", "Voix", ["lire", "Phrase.Texte"]]]]]]],
+    essai: [["taper", "Phrase", "Vive la techno"], ["clic", "Repeter"]] },
+  { id: "boule", titre: "La boule magique", emoji: "🔮", resume: "Pose une question dans ta tête, secoue… la boule magique te répond (à voix haute).",
+    app: { nom: "La boule magique", ecrans: [{ nom: "Ecran1", titre: "🔮 La boule magique", fond: "violet", composants: [["Label", "Titre", { Texte: "Pose ta question… puis secoue !", CouleurTexte: "blanc", TailleTexte: 18, Gras: true }], ["Image", "Boule", { Image: "étoile", Largeur: 130 }], ["Bouton", "Demander", { Texte: "🔮 Réponds-moi", CouleurFond: "noir", TailleTexte: 18 }], ["Label", "Reponse", { Texte: "", CouleurTexte: "jaune", TailleTexte: 24, Gras: true }], ["Accelerometre", "Accelerometre1", {}], ["TexteVersParole", "Voix", {}], ["Son", "Son1", { Source: "ding" }]] }] },
+    blocs: [["var", "r", 0],
+      ["quand", "Demander", "Clic", [["var", "r", ["hasard", 1, 4]], ["jouer", "Son1"],
+        ["si", ["cmp", ["v", "r"], "=", 1], [["mettre", "Reponse.Texte", "Oui, c'est certain !"]]], ["si", ["cmp", ["v", "r"], "=", 2], [["mettre", "Reponse.Texte", "Non, jamais !"]]],
+        ["si", ["cmp", ["v", "r"], "=", 3], [["mettre", "Reponse.Texte", "Peut-être…"]]], ["si", ["cmp", ["v", "r"], "=", 4], [["mettre", "Reponse.Texte", "Redemande plus tard."]]],
+        ["parler", "Voix", ["lire", "Reponse.Texte"]]]],
+      ["quand", "Accelerometre1", "Secousse", [["var", "r", ["hasard", 1, 2]], ["si", ["cmp", ["v", "r"], "=", 1], [["mettre", "Reponse.Texte", "Oui !"]], [["mettre", "Reponse.Texte", "Non !"]]], ["parler", "Voix", ["lire", "Reponse.Texte"]]]]],
+    essai: [["clic", "Demander"], ["secouer"]] },
+  { id: "quiz", titre: "Le quiz vrai ou faux", emoji: "❓", resume: "Deux questions, un score, des sons de victoire… et le téléphone qui te félicite.",
+    app: { nom: "Quiz", ecrans: [{ nom: "Ecran1", titre: "❓ Quiz vrai ou faux", fond: "jaune", composants: [["Label", "Question", { Texte: "La Terre tourne autour du Soleil ?", TailleTexte: 20, Gras: true }], ["Bouton", "Vrai", { Texte: "✔ Vrai", CouleurFond: "vert", TailleTexte: 20 }], ["Bouton", "Faux", { Texte: "✘ Faux", CouleurFond: "rouge", TailleTexte: 20 }], ["Label", "Score", { Texte: "Score : 0", TailleTexte: 18 }], ["TexteVersParole", "Voix", {}], ["Son", "Gagne", { Source: "succès" }], ["Son", "Perdu", { Source: "erreur" }]] }] },
+    blocs: [["var", "score", 0], ["var", "q", 1],
+      ["quand", "Ecran1", "Initialisation", [["parler", "Voix", ["lire", "Question.Texte"]]]],
+      ["quand", "Vrai", "Clic", [["si", ["cmp", ["v", "q"], "=", 1], [["ajouter", "score", 1], ["jouer", "Gagne"], ["parler", "Voix", "Bravo ! Question suivante : un octet contient-il 10 bits ?"], ["mettre", "Question.Texte", "Un octet contient 10 bits ?"], ["var", "q", 2]],
+        [["jouer", "Perdu"], ["parler", "Voix", ["joindre", "Raté ! Un octet contient 8 bits. Ton score : ", ["v", "score"], " sur 2"]], ["mettre", "Question.Texte", "Fin du quiz !"]]], ["mettre", "Score.Texte", ["joindre", "Score : ", ["v", "score"]]]]],
+      ["quand", "Faux", "Clic", [["si", ["cmp", ["v", "q"], "=", 2], [["ajouter", "score", 1], ["jouer", "Gagne"], ["parler", "Voix", ["joindre", "Bravo ! Ton score : ", ["v", "score"], " sur 2"]], ["mettre", "Question.Texte", "Fin du quiz !"]],
+        [["jouer", "Perdu"], ["parler", "Voix", "Raté ! Question suivante : un octet contient-il 10 bits ?"], ["mettre", "Question.Texte", "Un octet contient 10 bits ?"]]], ["var", "q", 2], ["mettre", "Score.Texte", ["joindre", "Score : ", ["v", "score"]]]]]],
+    essai: [["clic", "Vrai"], ["clic", "Faux"]] },
+  { id: "sirene", titre: "La sirène des pompiers", emoji: "🚒", resume: "Un bouton allume la sirène : l'écran clignote rouge et bleu, ça sonne, et ça parle !",
+    app: { nom: "Sirène", ecrans: [{ nom: "Ecran1", titre: "🚒 La sirène", fond: "blanc", composants: [["Image", "Camion", { Image: "voiture", Largeur: 120 }], ["Bouton", "Allumer", { Texte: "🚨 Allumer", CouleurFond: "rouge", TailleTexte: 20 }], ["Bouton", "Eteindre", { Texte: "Éteindre", CouleurFond: "gris" }], ["Horloge", "Horloge1", { IntervalleMs: 500, Actif: false }], ["Son", "Son1", { Source: "klaxon" }], ["TexteVersParole", "Voix", {}]] }] },
+    blocs: [["var", "rouge", ["vrai"]],
+      ["quand", "Allumer", "Clic", [["mettre", "Horloge1.Actif", ["vrai"]], ["parler", "Voix", "Attention, les pompiers arrivent !"]]],
+      ["quand", "Eteindre", "Clic", [["mettre", "Horloge1.Actif", ["faux"]], ["mettre", "Ecran1.CouleurFond", ["couleur", "blanc"]]]],
+      ["quand", "Horloge1", "Chronomètre", [["jouer", "Son1"], ["si", ["v", "rouge"], [["mettre", "Ecran1.CouleurFond", ["couleur", "rouge"]], ["var", "rouge", ["faux"]]], [["mettre", "Ecran1.CouleurFond", ["couleur", "bleu"]], ["var", "rouge", ["vrai"]]]]]]],
+    essai: [["clic", "Allumer"], ["tic", "Horloge1", 2], ["clic", "Eteindre"]] }
+];

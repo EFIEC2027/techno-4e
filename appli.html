@@ -11,6 +11,49 @@
 <link rel="stylesheet" href="style.css?v=20261208a">
 <style>
 /* Appli Studio : bandeau (énoncé ou consignes), onglets Designer / Blocs, téléphone simulé. */
+:root { --ap1: #6c3fd1; --ap2: #ff7a45; --ap3: #16b3a5; --ap4: #ffc531; }
+#app > header.barre { background: linear-gradient(90deg, var(--ap1), #9a4dd6 45%, var(--ap2)); color: #fff; border-bottom: 0; }
+#app > header.barre .marque { color: #fff; }
+#app > header.barre .marque span { color: var(--ap4); }
+#app > header.barre .statut, #app > header.barre #noms { color: #fff; }
+#app > header.barre .bouton { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); color: #fff; }
+#app > header.barre select { background: rgba(255,255,255,.95); color: #222; }
+.onglets button { font-size: 1rem; }
+.onglets button.actif { color: var(--ap1); box-shadow: inset 0 3px 0 var(--ap2); }
+.palette button { border-radius: 12px; font-weight: 700; }
+.palette button:nth-child(4n+1) { background: #efe7ff; } .palette button:nth-child(4n+2) { background: #ffe9df; } .palette button:nth-child(4n+3) { background: #dcf6f2; } .palette button:nth-child(4n) { background: #fff3cc; }
+.tel { background: linear-gradient(160deg, #2b2b35, #111117); }
+.accueil-studio { overflow-y: auto; padding: 1.2rem clamp(14px, 4vw, 48px) 3rem; background: radial-gradient(circle at 10% 0%, #efe7ff, transparent 45%), radial-gradient(circle at 90% 10%, #ffe9df, transparent 40%), var(--fond); display: grid; gap: .8rem; align-content: start; }
+.hero { display: flex; gap: 1.4rem; align-items: center; background: var(--papier); border-radius: 24px; padding: 1.2rem 1.6rem; box-shadow: 0 8px 24px rgba(108,63,209,.12); flex-wrap: wrap; }
+.hero h1 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); background: linear-gradient(90deg, var(--ap1), var(--ap2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.robi { font-size: 5rem; animation: flotter 3s ease-in-out infinite; }
+.robi.parle { animation: parler .25s ease-in-out infinite alternate; }
+@keyframes flotter { 50% { transform: translateY(-8px) rotate(-3deg); } }
+@keyframes parler { to { transform: scale(1.08) rotate(3deg); } }
+.bulle-robi { background: #f6f1ff; border-radius: 16px; padding: .6rem .9rem; margin: .4rem 0 .7rem; max-width: 62ch; position: relative; }
+.bouton.gros { padding: .7rem 1.2rem; font-size: 1.02rem; border-radius: 14px; text-decoration: none; }
+.titre-section { font-size: 1.4rem; margin-top: .6rem; }
+.sous { margin: -.3rem 0 .2rem; color: var(--doux); }
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .8rem; }
+.app-carte { background: var(--papier); border-radius: 20px; padding: 1rem; display: grid; gap: .4rem; border: 2px solid transparent; box-shadow: 0 4px 14px rgba(0,0,0,.06); transition: transform .15s, border-color .15s; text-decoration: none; color: inherit; }
+.app-carte:hover { transform: translateY(-3px) rotate(-.5deg); border-color: var(--ap2); }
+.app-carte .icone { font-size: 2.6rem; width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; }
+.app-carte h3 { font-size: 1.1rem; }
+.app-carte p { margin: 0; font-size: .92rem; color: var(--doux); }
+.app-carte .go { font-weight: 800; color: var(--ap1); }
+.mondes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .8rem; }
+.monde { background: var(--papier); border-radius: 22px; padding: 1rem 1.1rem; display: grid; gap: .5rem; border-top: 6px solid var(--ap3); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+.monde:nth-child(2) { border-top-color: var(--ap2); } .monde:nth-child(3) { border-top-color: var(--ap1); }
+.monde h3 { font-size: 1.15rem; }
+.monde .etoiles { font-size: 1.3rem; letter-spacing: .1em; }
+.missions { display: grid; gap: .3rem; }
+.missions a { display: flex; gap: .5rem; align-items: center; text-decoration: none; color: inherit; padding: .35rem .5rem; border-radius: 10px; background: var(--fond); font-weight: 700; font-size: .95rem; }
+.missions a:hover { background: #efe7ff; }
+.missions a .st { font-size: 1.1rem; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+.bravo-geant { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.6); z-index: 51; background: var(--papier); border-radius: 24px; padding: 1.2rem 2rem; font-family: var(--f-titre); font-weight: 800; font-size: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,.25); animation: pop .5s forwards; text-align: center; }
+.bravo-geant small { display: block; font-size: 1rem; font-family: var(--f-texte); color: var(--doux); }
+@keyframes pop { to { transform: translate(-50%, -50%) scale(1); } }
 body { overflow: hidden; }
 #app { height: 100%; display: grid; grid-template-rows: auto auto auto 1fr; }
 .replier { justify-self: end; margin: -1px 14px 0 0; border: 1px solid var(--trait); border-top: 0; background: var(--papier); border-radius: 0 0 8px 8px; font-size: .8rem; padding: .1rem .7rem; cursor: pointer; color: var(--doux); position: relative; z-index: 2; }
@@ -111,6 +154,22 @@ body { overflow: hidden; }
       <a class="bouton" href="index.html">← Accueil</a>
     </div>
   </header>
+  <section class="accueil-studio" id="accueil-studio" hidden>
+    <div class="hero">
+      <div class="robi" aria-hidden="true">🤖</div>
+      <div>
+        <h1>Fabrique tes propres applis !</h1>
+        <p class="bulle-robi" id="bulle-robi">Salut, moi c'est <strong>Robi</strong> ! Avec moi, tu crées de vraies applis de téléphone : des boutons, des sons, des capteurs… et même un téléphone qui <strong>parle</strong>.</p>
+        <div class="actions"><button class="bouton gros" type="button" id="b-robi">🔊 Fais parler Robi</button><a class="bouton gros" href="appli.html?libre">🧪 Création libre</a><a class="bouton gros" href="appli.html?projet">🚀 Mon projet noté</a></div>
+      </div>
+    </div>
+    <h2 class="titre-section">🎁 Des applis à essayer tout de suite</h2>
+    <p class="sous">Ouvre-les, teste-les (monte le son 🔊), puis regarde leurs blocs et modifie-les comme tu veux.</p>
+    <div class="galerie" id="galerie"></div>
+    <h2 class="titre-section">🗺️ Les missions</h2>
+    <p class="sous">Chaque mission réussie te rapporte une étoile ⭐.</p>
+    <div class="mondes" id="mondes"></div>
+  </section>
   <section class="bandeau" id="bandeau"></section>
   <button type="button" class="replier" id="b-replier" title="Réduire ou afficher l'énoncé">▲ Réduire l'énoncé</button>
   <div class="espace">
@@ -153,21 +212,22 @@ body { overflow: hidden; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
 <script src="config.js?v=20261015b"></script>
 <script src="session.js?v=20261110c"></script>
-<script src="appli-moteur.js?v=20261215a"></script>
-<script src="appli-exercices.js?v=20261215a"></script>
+<script src="appli-moteur.js?v=20261215b"></script>
+<script src="appli-exercices.js?v=20261215b"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const PARAMS = new URLSearchParams(location.search);
-const MODE = PARAMS.has("voir") ? "voir" : PARAMS.has("projet") ? "projet" : PARAMS.has("libre") ? "libre" : "exo";
+const MODE = PARAMS.has("voir") ? "voir" : PARAMS.has("projet") ? "projet" : PARAMS.has("libre") ? "libre" : PARAMS.has("galerie") ? "galerie" : PARAMS.has("exo") ? "exo" : "accueil";
+const GAL = MODE === "galerie" ? (window.GALERIE_APPLI || []).find(g => g.id === PARAMS.get("galerie")) : null;
 const EXOS = window.PARCOURS_APPLI.flatMap((m, im) => m.exercices.map((e, ie) => ({ ...e, module: m, num: `${im + 1}.${ie + 1}` })));
 if (MODE !== "voir" && !Session.exiger()) throw new Error("non connecté");
 const S = { app: null, ecran: "Ecran1", sel: null, exo: null, ws: null, sim: null, debut: Date.now(), chargement: false };
 const moi = () => (Session.membres()[0] || { id: "prof" });
 
 /* ---------- Mémoire (selon le mode) ---------- */
-const cleLocale = () => MODE === "exo" ? null : MODE === "libre" ? "techno-appli-libre:" + moi().id : MODE === "projet" ? "techno-appli-projet:" + moi().id : null;
+const cleLocale = () => MODE === "exo" ? null : MODE === "galerie" ? "techno-appli-galerie:" + moi().id + ":" + (GAL ? GAL.id : "") : MODE === "libre" ? "techno-appli-libre:" + moi().id : MODE === "projet" ? "techno-appli-projet:" + moi().id : null;
 function etatCourant() { return { app: S.app, blocs: S.ws ? Blockly.serialization.workspaces.save(S.ws) : S.app.blocs }; }
 let minuterieSauve = null;
 function sauverPlusTard() {
@@ -194,10 +254,10 @@ function initBlockly() {
   S.ws.addChangeListener(e => { if (S.chargement || e.isUiEvent) return; sauverPlusTard(); relancerPlusTard(); });
   window.addEventListener("resize", () => Blockly.svgResize(S.ws));
 }
-function chargerBlocs(json) {
+function chargerBlocs(json, ranger) {
   S.chargement = true;
   S.ws.clear();
-  try { if (json) Blockly.serialization.workspaces.load(json, S.ws); } catch (e) { console.warn(e); }
+  try { if (json) { Blockly.serialization.workspaces.load(json, S.ws); if (ranger) S.ws.cleanUp(); } } catch (e) { console.warn(e); }
   S.chargement = false;
 }
 
@@ -371,7 +431,7 @@ Session.surChangement && Session.surChangement(majStatut);
 function bandeauExo() {
   const exo = S.exo, z = $("bandeau");
   const fait = Session.reussisEquipe().has(exo.id);
-  z.innerHTML = `<div class="surtitre">Exercice ${exo.num} · ${esc(exo.module.titre)}${fait ? " · ✓ réussi" : ""}</div><h1>${esc(exo.titre)}</h1><div>${exo.enonce}</div>
+  z.innerHTML = `<div class="surtitre">Mission ${exo.num} · ${esc(exo.module.titre)}${fait ? " · ✓ réussi" : ""}</div><h1>${esc(exo.titre)}</h1><div>${exo.enonce}</div>
     <details><summary>📖 Rappel du cours</summary>${exo.module.cours}</details>
     <div class="actions"><button class="bouton plein" type="button" id="b-verifier">✔ Vérifier</button><button class="bouton" type="button" id="b-indice">💡 Indice</button><button class="bouton discret" type="button" id="b-raz">↺ Recommencer</button><span id="suite"></span></div>
     <div class="resultats" id="resultats"></div>`;
@@ -391,10 +451,11 @@ async function verifier() {
   const duree = Math.round((Date.now() - S.debut) / 1000); S.debut = Date.now();
   Session.enregistrer({ t: Date.now(), exo: exo.id, reussi, ok: nOk, total: r.length, duree, erreur: reussi ? "" : (r.find(x => !x.ok) || {}).m || "", code: JSON.stringify(etatCourant()).slice(0, 4900) });
   if (reussi) {
+    fete("Mission réussie !");
     const i = EXOS.indexOf(exo), s = EXOS.slice(i + 1).find(e => !Session.reussisEquipe().has(e.id)) || EXOS[i + 1];
     $("suite").innerHTML = "";
     const d = document.createElement("span"); d.className = "res ok"; d.textContent = "🎉 Bravo, ton appli marche !"; $("suite").appendChild(d);
-    if (s) { const nb = document.createElement("button"); nb.className = "bouton plein"; nb.type = "button"; nb.textContent = "Exercice suivant →"; nb.onclick = () => ouvrirExo(s.id); $("suite").appendChild(nb); }
+    if (s) { const nb = document.createElement("button"); nb.className = "bouton plein"; nb.type = "button"; nb.textContent = "Mission suivante →"; nb.onclick = () => ouvrirExo(s.id); $("suite").appendChild(nb); }
   }
   remplirChoix(); majStatut(); b.disabled = false;
 }
@@ -407,11 +468,11 @@ function remplirChoix() {
     sel.appendChild(g);
   });
   const lib = document.createElement("optgroup"); lib.label = "Autres";
-  [["__libre", "🧪 Création libre"], ["__projet", "🚀 Mon projet noté"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; lib.appendChild(o); });
+  [["__accueil", "🏠 Accueil du studio"], ["__libre", "🧪 Création libre"], ["__projet", "🚀 Mon projet noté"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; lib.appendChild(o); });
   sel.appendChild(lib);
   if (S.exo) sel.value = S.exo.id;
 }
-$("choix-exo").onchange = () => { const v = $("choix-exo").value; if (v === "__libre") location.href = "appli.html?libre"; else if (v === "__projet") location.href = "appli.html?projet"; else ouvrirExo(v); };
+$("choix-exo").onchange = () => { const v = $("choix-exo").value; if (v === "__accueil") location.href = "appli.html"; else if (v === "__libre") location.href = "appli.html?libre"; else if (v === "__projet") location.href = "appli.html?projet"; else ouvrirExo(v); };
 function ouvrirExo(id) {
   const exo = EXOS.find(e => e.id === id) || EXOS.find(e => !Session.reussisEquipe().has(e.id)) || EXOS[0];
   S.exo = exo; S.debut = Date.now();
@@ -419,7 +480,7 @@ function ouvrirExo(id) {
   const W = Session.travail(); let e = null;
   try { e = W.codes["app:" + exo.id] ? JSON.parse(W.codes["app:" + exo.id]) : null; } catch {}
   S.app = e ? e.app : Appli.depuisAbregeAppli(exo.depart.app);
-  chargerBlocs(e ? e.blocs : (exo.depart.blocs ? Appli.depuisAbrege(exo.depart.blocs) : null));
+  chargerBlocs(e ? e.blocs : (exo.depart.blocs ? Appli.depuisAbrege(exo.depart.blocs) : null), !e);
   S.ecran = S.app.ecrans[0].nom; S.sel = S.ecran;
   bandeauExo(); remplirChoix(); onglet(exo.depart.app.ecrans[0].composants.length ? "blocs" : "design"); dessinerDesign();
 }
@@ -466,12 +527,62 @@ function bandeauLibre() {
   $("b-vider").onclick = () => { if (!confirm("Effacer toute ton appli ?")) return; Session.local.ecrire(cleLocale(), null); S.app = Appli.nouvelleAppli("Mon appli"); chargerBlocs(null); S.ecran = "Ecran1"; S.sel = "Ecran1"; dessinerDesign(); };
 }
 
+/* ---------- Accueil du studio (missions et galerie) ---------- */
+const COULEURS_ICONES = ["#efe7ff", "#ffe9df", "#dcf6f2", "#fff3cc", "#e3f0ff"];
+function accueilStudio() {
+  $("accueil-studio").hidden = false; $("bandeau").hidden = true; $("b-replier").hidden = true; document.querySelector(".espace").hidden = true;
+  $("app").style.gridTemplateRows = "auto 1fr";
+  const g = $("galerie"); g.innerHTML = "";
+  (window.GALERIE_APPLI || []).forEach((a, i) => {
+    const c = document.createElement("a"); c.className = "app-carte"; c.href = "appli.html?galerie=" + a.id;
+    c.innerHTML = `<div class="icone" style="background:${COULEURS_ICONES[i % 5]}">${a.emoji}</div><h3>${esc(a.titre)}</h3><p>${esc(a.resume)}</p><span class="go">▶ Essayer</span>`;
+    g.appendChild(c);
+  });
+  const faits = Session.reussisEquipe(), m = $("mondes"); m.innerHTML = "";
+  const icones = ["👋", "🧮", "📡"];
+  window.PARCOURS_APPLI.forEach((mod, im) => {
+    const n = mod.exercices.filter(e => faits.has(e.id)).length;
+    const d = document.createElement("div"); d.className = "monde";
+    d.innerHTML = `<h3>${icones[im] || "⭐"} Monde ${im + 1} : ${esc(mod.titre)}</h3><div class="etoiles">${mod.exercices.map(e => faits.has(e.id) ? "⭐" : "☆").join("")} <small style="font-size:.85rem;color:var(--doux)">${n} / ${mod.exercices.length}</small></div><div class="missions"></div>`;
+    mod.exercices.forEach((e, ie) => { const a = document.createElement("a"); a.href = "appli.html?exo=" + e.id; a.innerHTML = `<span class="st">${faits.has(e.id) ? "⭐" : "☆"}</span> Mission ${im + 1}.${ie + 1} · ${esc(e.titre)}`; d.querySelector(".missions").appendChild(a); });
+    m.appendChild(d);
+  });
+  $("b-robi").onclick = () => {
+    const txt = "Salut ! Moi c'est Robi. Avec moi, tu vas créer de vraies applis de téléphone. Clique sur une appli à essayer, ou lance ta première mission !";
+    const ok = Appli.dire(txt);
+    const r = document.querySelector(".robi"); r.classList.add("parle"); setTimeout(() => r.classList.remove("parle"), 6000);
+    if (!ok) $("bulle-robi").textContent = "Oups, ce navigateur ne sait pas parler. Essaie avec Chrome ou Edge, et vérifie que le son est allumé.";
+  };
+}
+function bandeauGalerie() {
+  $("bandeau").innerHTML = `<div class="surtitre">Appli à essayer · ${esc(GAL.titre)}</div><h1>${GAL.emoji} ${esc(GAL.titre)}</h1><p>${esc(GAL.resume)} <strong>Monte le son 🔊.</strong> Ensuite, regarde ses blocs et change ce que tu veux : c'est ta copie.</p>
+    <div class="actions"><a class="bouton" href="appli.html">← Toutes les applis</a><button class="bouton discret" type="button" id="b-original">↺ Remettre l'appli d'origine</button></div>`;
+  $("b-original").onclick = () => { if (!confirm("Remettre l'appli comme au départ ?")) return; Session.local.ecrire(cleLocale(), null); location.reload(); };
+}
+function fete(message) {
+  const cv = document.createElement("canvas"); cv.className = "confetti"; cv.width = innerWidth; cv.height = innerHeight; document.body.appendChild(cv);
+  const ctx = cv.getContext("2d"), cols = ["#6c3fd1", "#ff7a45", "#16b3a5", "#ffc531", "#e53935", "#1e88e5"];
+  const ps = Array.from({ length: 160 }, () => ({ x: innerWidth / 2, y: innerHeight / 2.5, vx: (Math.random() - .5) * 16, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6 }));
+  const b = document.createElement("div"); b.className = "bravo-geant"; b.innerHTML = `🎉 ${esc(message)}<small>Robi est fier de toi !</small>`; document.body.appendChild(b);
+  let t = 0;
+  (function anim() { ctx.clearRect(0, 0, cv.width, cv.height); ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .35; p.a += .2; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore(); });
+    if (++t < 120) requestAnimationFrame(anim); else { cv.remove(); b.remove(); } })();
+  Appli.jouerSon("succès");
+  if ($("voix").checked) setTimeout(() => Appli.dire(message + " Robi est fier de toi !"), 450);
+}
+
 /* ---------- Démarrage ---------- */
 (async function demarrer() {
   initBlockly();
   $("noms").textContent = MODE === "voir" ? "" : Session.noms();
   $("attente").hidden = true; $("app").hidden = false;
-  if (MODE === "exo") { ouvrirExo(PARAMS.get("exo")); Session.resynchroniser().then(() => { remplirChoix(); majStatut(); }); }
+  if (MODE === "accueil") { accueilStudio(); Session.resynchroniser().then(() => accueilStudio()); }
+  else if (MODE === "galerie" && GAL) {
+    const e = Session.local.lire(cleLocale(), null);
+    S.app = e && e.app || Appli.depuisAbregeAppli(GAL.app); chargerBlocs(e && e.blocs || Appli.depuisAbrege(GAL.blocs), !(e && e.blocs)); S.sel = S.ecran = S.app.ecrans[0].nom;
+    remplirChoix(); $("choix-exo").value = ""; bandeauGalerie(); dessinerDesign(); onglet("blocs");
+  }
+  else if (MODE === "exo") { ouvrirExo(PARAMS.get("exo")); Session.resynchroniser().then(() => { remplirChoix(); majStatut(); }); }
   else if (MODE === "libre") {
     const e = Session.local.lire(cleLocale(), null);
     S.app = e && e.app || Appli.nouvelleAppli("Mon appli"); chargerBlocs(e && e.blocs); S.sel = S.ecran = S.app.ecrans[0].nom;

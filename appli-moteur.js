@@ -34,9 +34,26 @@ window.Appli = (function () {
   const SONS = { bip: [[880, .15, "square"]], ding: [[1320, .45, "sine"]], "succès": [[523, .12, "triangle"], [659, .12, "triangle"], [784, .25, "triangle"]],
     erreur: [[220, .18, "square"], [160, .3, "square"]], klaxon: [[392, .45, "sawtooth"]], sonnette: [[988, .15, "sine"], [784, .3, "sine"]], tambour: [[90, .2, "triangle"]] };
   let audio = null;
+  /* Voix française : on choisit une voix fr dès qu'elles sont chargées (Chrome les charge après coup). */
+  let voixFr = null;
+  function choisirVoix() {
+    try { const v = speechSynthesis.getVoices(); voixFr = v.find(x => /^fr(-|_)FR/i.test(x.lang) && /google|natural|online/i.test(x.name)) || v.find(x => /^fr(-|_)FR/i.test(x.lang)) || v.find(x => /^fr/i.test(x.lang)) || null; } catch {}
+  }
+  if (window.speechSynthesis) { choisirVoix(); try { speechSynthesis.onvoiceschanged = choisirVoix; } catch {} }
+  function dire(texte) {
+    if (!window.speechSynthesis) return false;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(texte));
+      u.lang = "fr-FR"; if (voixFr) u.voice = voixFr; u.rate = 1; u.pitch = 1.1;
+      speechSynthesis.speak(u); speechSynthesis.resume();
+      return true;
+    } catch { return false; }
+  }
   function jouerSon(nom) {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
       let t = audio.currentTime;
       (SONS[nom] || SONS.bip).forEach(([f, d, forme]) => {
         const o = audio.createOscillator(), g = audio.createGain();
@@ -262,7 +279,7 @@ window.Appli = (function () {
       this.afficher();
     }
     demarrer() { this.afficher(); this.declencher(this.ecran, "Initialisation"); this.relancerHorloges(); }
-    arreter() { Object.values(this.minuteries).forEach(clearInterval); this.minuteries = {}; try { speechSynthesis.cancel(); } catch {} }
+    arreter() { Object.values(this.minuteries).forEach(clearInterval); this.minuteries = {}; }
     relancerHorloges() {
       if (!this.o.direct) return;
       Object.values(this.minuteries).forEach(clearInterval); this.minuteries = {};
@@ -293,7 +310,7 @@ window.Appli = (function () {
       this.verifierComposant(c); const txt = normal(t); this.paroles.push(txt);
       if (this.o.direct) {
         this.bulle = txt; this.afficherPlusTard(); clearTimeout(this.minBulle); this.minBulle = setTimeout(() => { this.bulle = null; this.afficher(); }, 2500);
-        if (this.o.voix && window.speechSynthesis) { try { const u = new SpeechSynthesisUtterance(txt); u.lang = "fr-FR"; speechSynthesis.speak(u); } catch {} }
+        if (this.o.voix) dire(txt);
       }
     }
     ouvrirEcran(e) {
@@ -394,6 +411,6 @@ window.Appli = (function () {
     ];
   }
 
-  return { TYPES, ECRAN, COULEURS, IMAGES, SONS, typeDe, hexCouleur, nomCouleur, imageSvg, jouerSon, nouvelleAppli, depuisAbregeAppli, composants, tous, trouver, ajouter, ajouterEcran, nomLibre,
+  return { dire, TYPES, ECRAN, COULEURS, IMAGES, SONS, typeDe, hexCouleur, nomCouleur, imageSvg, jouerSon, nouvelleAppli, depuisAbregeAppli, composants, tous, trouver, ajouter, ajouterEcran, nomLibre,
     definirBlocs, TOOLBOX, depuisAbrege, compiler, Simulateur, dessinerTelephone, tester, criteres, fixerAppli: f => { appCourante = f; } };
 })();
