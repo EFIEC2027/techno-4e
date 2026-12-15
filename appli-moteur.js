@@ -428,7 +428,18 @@ window.Appli = (function () {
         }
         this.contacts = maintenant;
       }
-      this.afficherPlusTard();
+      this.majLutins();
+    }
+    majLutins() {
+      const z = this.o.conteneur; if (!z) return;
+      if (this.attente) return;
+      for (const [nom, e] of this.lutins()) {
+        const im = z.querySelector('[data-lutin="' + (window.CSS && CSS.escape ? CSS.escape(nom) : nom) + '"]');
+        if (!im) { if (e.props.Visible) { this.afficherPlusTard(); return; } continue; }
+        if (!e.props.Visible || im.alt !== nom || im.dataset.image !== String(e.props.Image)) { this.afficherPlusTard(); return; }
+        const T = Number(e.props.Taille) || 40;
+        im.style.left = (Number(e.props.X) || 0) + "px"; im.style.top = (Number(e.props.Y) || 0) + "px"; im.style.width = im.style.height = T + "px";
+      }
     }
     toucher(x, y) {
       const t = this.toile(); if (!t) return;
@@ -462,7 +473,7 @@ window.Appli = (function () {
       const p = propsDe(c.nom);
       if (!p.Visible && !o.design) return;
       let el;
-      if (c.type === "Bouton") { el = document.createElement("button"); el.type = "button"; el.textContent = p.Texte; el.style.background = hexCouleur(p.CouleurFond); el.style.color = hexCouleur(p.CouleurTexte); el.style.fontSize = (Number(p.TailleTexte) || 16) + "px"; if (o.clic) el.onclick = () => o.clic(c.nom); }
+      if (c.type === "Bouton") { el = document.createElement("button"); el.type = "button"; el.textContent = p.Texte; el.style.background = hexCouleur(p.CouleurFond); el.style.color = hexCouleur(p.CouleurTexte); el.style.fontSize = (Number(p.TailleTexte) || 16) + "px"; if (o.clic) el.onclick = ev => { if (ev.detail === 0) o.clic(c.nom); }; }
       else if (c.type === "Label") { el = document.createElement("div"); el.className = "tel-label"; el.textContent = p.Texte; el.style.color = hexCouleur(p.CouleurTexte); el.style.background = hexCouleur(p.CouleurFond); el.style.fontSize = (Number(p.TailleTexte) || 16) + "px"; el.style.fontWeight = p.Gras ? "700" : "400"; }
       else if (c.type === "ZoneDeTexte") { el = document.createElement("input"); el.value = p.Texte; el.placeholder = p.Indice; if (o.saisie) el.oninput = () => o.saisie(c.nom, el.value); if (o.design) el.readOnly = true; }
       else if (c.type === "Image") { el = document.createElement("img"); el.src = imageSvg(p.Image); el.alt = p.Image; el.style.width = (Number(p.Largeur) || 120) + "px"; }
@@ -471,7 +482,7 @@ window.Appli = (function () {
         ec.composants.filter(x => x.type === "Lutin").forEach(l => {
           const q = propsDe(l.nom); if (!q.Visible && !o.design) return;
           const im = document.createElement("img"); im.className = "tel-lutin" + (o.design && o.selection === l.nom ? " tel-sel" : "") + (!q.Visible ? " tel-cache" : "");
-          im.src = imageSvg(q.Image); im.alt = l.nom; im.draggable = false; im.dataset.lutin = l.nom;
+          im.src = imageSvg(q.Image); im.alt = l.nom; im.draggable = false; im.dataset.lutin = l.nom; im.dataset.image = String(q.Image);
           const T = Number(q.Taille) || 40; im.style.cssText = `left:${Number(q.X) || 0}px;top:${Number(q.Y) || 0}px;width:${T}px;height:${T}px`;
           el.appendChild(im);
         });
@@ -493,6 +504,14 @@ window.Appli = (function () {
       if (o.design) { if (c.type !== "Toile") el.onclick = ev => { ev.preventDefault(); o.choisir && o.choisir(c.nom); }; if (o.selection === c.nom) el.classList.add("tel-sel"); if (!p.Visible) el.classList.add("tel-cache"); }
       zone.appendChild(el);
     });
+    z._clic = o.clic;
+    if (!z._ecouteClic) {
+      // Le téléphone est redessiné souvent (jeux, horloges) : on suit l'appui sur le conteneur, qui ne change pas.
+      z._ecouteClic = true;
+      const nomBouton = ev => { const b = ev.target && ev.target.closest && ev.target.closest("button.tel-comp"); return b ? b.dataset.nom : null; };
+      z.addEventListener("pointerdown", ev => { z._appui = nomBouton(ev); });
+      z.addEventListener("pointerup", ev => { const n = nomBouton(ev), a = z._appui; z._appui = null; if (a && n === a && z._clic) z._clic(a); });
+    }
     if (o.bulle) { const b = document.createElement("div"); b.className = "tel-bulle"; b.textContent = "🗣️ " + o.bulle; zone.appendChild(b); }
     if (o.notif) { const b = document.createElement("div"); b.className = "tel-notif"; b.textContent = o.notif; zone.appendChild(b); }
     if (o.design) zone.onclick = ev => { if (ev.target === zone) o.choisir && o.choisir(ec.nom); };
