@@ -131,6 +131,18 @@ body { overflow: hidden; }
 .tel-ecran input.tel-comp { width: 92%; border: 0; border-bottom: 2px solid #3f51b5; padding: 6px 4px; font-size: 15px; background: transparent; color: #111; font-family: inherit; }
 .tel-ecran img.tel-comp { max-width: 100%; }
 .tel-sel { outline: 3px solid #f2c230; outline-offset: 2px; }
+.tel-toile { position: relative; overflow: hidden; border-radius: 8px; flex-shrink: 0; touch-action: none; cursor: crosshair; box-shadow: inset 0 0 0 2px rgba(0,0,0,.15); max-width: none; }
+.tel-lutin { position: absolute; user-select: none; pointer-events: auto; }
+.tel-notif { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #323232; color: #fff; border-radius: 20px; padding: 7px 14px; font-size: .9rem; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: bulle .2s; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; z-index: 3; }
+.vibre { animation: vibrer .3s linear; }
+@keyframes vibrer { 0%,100% { translate: 0; } 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -4px 0; } 80% { translate: 4px 0; } }
+.grand { position: fixed; inset: 0; z-index: 100000; background: radial-gradient(circle at 50% 30%, #3b2a6e, #120d24); display: grid; grid-template-rows: auto 1fr auto; padding: 12px; gap: 8px; }
+.grand .haut { display: flex; justify-content: space-between; align-items: center; color: #fff; gap: 1rem; flex-wrap: wrap; }
+.grand .cadre-tel { height: 100%; min-height: 0; }
+.grand .touches .bouton { background: #fff; color: #2a1b5e; border: none; font-weight: 700; }
+.grand .aide-clavier { color: #e9defd; text-align: center; font-size: .95rem; }
+.grand kbd { color: #fff; }
+.touches { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
 .tel-cache { opacity: .35; }
 .tel-bulle { position: absolute; bottom: 10px; left: 10px; right: 10px; background: #263238; color: #fff; border-radius: 12px; padding: 8px 10px; font-size: .9rem; animation: bulle .2s; }
 @keyframes bulle { from { transform: translateY(10px); opacity: 0; } }
@@ -144,6 +156,12 @@ body { overflow: hidden; }
 </head>
 <body>
 <div id="attente">Chargement…</div>
+<div class="grand" id="grand" hidden>
+  <div class="haut"><strong style="font-family:var(--f-titre);font-size:1.3rem">🎮 Ton appli en grand</strong>
+    <div class="touches"><button class="bouton" type="button" id="g-relancer">▶ Relancer</button><button class="bouton" type="button" id="g-secouer">📳 Secouer</button><button class="bouton" type="button" id="g-fermer">✕ Fermer</button></div></div>
+  <div class="cadre-tel" id="cadre-grand" data-max="1.7"></div>
+  <p class="aide-clavier">Sur l'ordinateur : <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> = incliner le téléphone · <kbd>Espace</kbd> = secouer · souris = toucher et glisser sur la toile</p>
+</div>
 <div id="app" hidden>
   <header class="barre">
     <div class="marque"><img src="logo-efi.png" alt=""> Appli <span>Studio</span></div>
@@ -159,7 +177,7 @@ body { overflow: hidden; }
       <div class="robi" aria-hidden="true">🤖</div>
       <div>
         <h1>Fabrique tes propres applis !</h1>
-        <p class="bulle-robi" id="bulle-robi">Salut, moi c'est <strong>Robi</strong> ! Avec moi, tu crées de vraies applis de téléphone : des boutons, des sons, des capteurs… et même un téléphone qui <strong>parle</strong>.</p>
+        <p class="bulle-robi" id="bulle-robi">Salut, moi c'est <strong>Robi</strong> ! Avec moi, tu crées de vraies applis de téléphone : des boutons, des sons, des capteurs, de <strong>vrais jeux</strong> avec des personnages qui bougent… et même un téléphone qui <strong>parle</strong>.</p>
         <div class="actions"><button class="bouton gros" type="button" id="b-robi">🔊 Fais parler Robi</button><a class="bouton gros" href="appli.html?libre">🧪 Création libre</a><a class="bouton gros" href="appli.html?projet">🚀 Mon projet noté</a></div>
       </div>
     </div>
@@ -192,7 +210,7 @@ body { overflow: hidden; }
       <div id="vue-blocs" hidden>
         <div id="blockly"></div>
         <aside class="simu">
-          <div class="actions"><button class="bouton plein" type="button" id="b-relancer">▶ Relancer</button><button class="bouton" type="button" id="b-secouer">📳 Secouer</button><label style="display:flex;gap:.3rem;align-items:center;font-size:.88rem"><input type="checkbox" id="voix" checked> Voix</label></div>
+          <div class="actions"><button class="bouton plein" type="button" id="b-relancer">▶ Relancer</button><button class="bouton" type="button" id="b-secouer">📳 Secouer</button><button class="bouton" type="button" id="b-grand" title="Jouer en grand sur l'ordinateur">🎮 Grand écran</button><label style="display:flex;gap:.3rem;align-items:center;font-size:.88rem"><input type="checkbox" id="voix" checked> Voix</label></div>
           <div class="cadre-tel" id="tel-simu"></div>
           <details class="capteurs"><summary><strong>📡 Inclinaison</strong> <span id="ecran-courant" style="color:var(--doux)"></span></summary>
             <label>Inclinaison X <input type="range" min="-10" max="10" value="0" id="incl-x"></label>
@@ -212,8 +230,8 @@ body { overflow: hidden; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
 <script src="config.js?v=20261015b"></script>
 <script src="session.js?v=20261110c"></script>
-<script src="appli-moteur.js?v=20261215b"></script>
-<script src="appli-exercices.js?v=20261215b"></script>
+<script src="appli-moteur.js?v=20261215c"></script>
+<script src="appli-exercices.js?v=20261215c"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -251,7 +269,7 @@ function initBlockly() {
   S.ws = Blockly.inject("blockly", { toolbox: Appli.TOOLBOX, renderer: "zelos", theme, trashcan: true, sounds: false, readOnly: MODE === "voir" && false,
     zoom: { controls: true, wheel: false, startScale: 0.8, maxScale: 1.5, minScale: 0.4 }, media: "https://cdn.jsdelivr.net/npm/blockly@10.4.3/media/",
     move: { scrollbars: true, drag: true, wheel: true }, grid: { spacing: 24, length: 2, colour: "#dfe8e8", snap: false } });
-  S.ws.addChangeListener(e => { if (S.chargement || e.isUiEvent) return; sauverPlusTard(); relancerPlusTard(); });
+  S.ws.addChangeListener(e => { if (S.chargement || e.isUiEvent) return; sauverPlusTard(); relancerPlusTard(); clearTimeout(S.minTypes); S.minTypes = setTimeout(verifierTypes, 300); });
   window.addEventListener("resize", () => Blockly.svgResize(S.ws));
 }
 function chargerBlocs(json, ranger) {
@@ -268,10 +286,10 @@ function relancer() {
   if (S.sim) S.sim.arreter();
   $("erreurs").innerHTML = "";
   const { code, isoles } = Appli.compiler(Blockly, S.ws);
-  S.sim = new Appli.Simulateur(S.app, { conteneur: $("tel-simu"), direct: !$("vue-blocs").hidden, voix: $("voix").checked,
+  S.sim = new Appli.Simulateur(S.app, { conteneur: $("grand").hidden ? $("tel-simu") : $("cadre-grand"), direct: !$("vue-blocs").hidden || !$("grand").hidden, voix: $("voix").checked,
     surErreur: m => { const d = document.createElement("div"); d.textContent = "⚠️ " + m; $("erreurs").appendChild(d); } });
   if (isoles.length) { const d = document.createElement("div"); d.textContent = "ℹ️ Un bloc est posé en dehors d'un « quand … » : il ne sera jamais exécuté."; $("erreurs").appendChild(d); }
-  S.sim.charger(code); S.sim.demarrer();
+  S.sim.charger(code); S.sim.demarrer(); if (inclinaison.x || inclinaison.y) S.sim.incliner(inclinaison.x, inclinaison.y); verifierTypes();
   majEcranCourant();
 }
 function majEcranCourant() { if (S.sim) $("ecran-courant").textContent = "Écran affiché : " + S.sim.ecran; }
@@ -281,12 +299,54 @@ $("incl-x").oninput = $("incl-y").oninput = () => S.sim && S.sim.incliner(Number
 $("voix").onchange = () => { if (S.sim) S.sim.o.voix = $("voix").checked; };
 setInterval(majEcranCourant, 500);
 
+/* ---------- Grand écran et clavier (tester sur l'ordinateur) ---------- */
+function ouvrirGrand() {
+  $("grand").hidden = false; $("cadre-grand").appendChild($("tel-simu").firstChild || document.createElement("div"));
+  if (S.sim) { S.sim.o.conteneur = $("cadre-grand"); S.sim.afficher(); }
+  setTimeout(ajusterTelephones, 30);
+}
+function fermerGrand() {
+  $("grand").hidden = true; $("cadre-grand").innerHTML = "";
+  if (S.sim) { S.sim.o.conteneur = $("tel-simu"); S.sim.afficher(); }
+  setTimeout(ajusterTelephones, 30);
+}
+$("b-grand").onclick = ouvrirGrand; $("g-fermer").onclick = fermerGrand;
+$("g-relancer").onclick = () => { relancer(); if (S.sim) { S.sim.o.conteneur = $("cadre-grand"); S.sim.afficher(); } };
+$("g-secouer").onclick = () => $("b-secouer").onclick();
+const inclinaison = { x: 0, y: 0 };
+function majInclinaison() { $("incl-x").value = inclinaison.x; $("incl-y").value = inclinaison.y; if (S.sim) S.sim.incliner(inclinaison.x, inclinaison.y); }
+const FLECHES = { ArrowLeft: ["x", -6], ArrowRight: ["x", 6], ArrowUp: ["y", -6], ArrowDown: ["y", 6] };
+document.addEventListener("keydown", ev => {
+  if ($("vue-blocs").hidden && $("grand").hidden) return;
+  const t = ev.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  if (t && t.closest && t.closest("#blockly") && $("grand").hidden) return;
+  if (ev.key === "Escape" && !$("grand").hidden) { fermerGrand(); return; }
+  if (FLECHES[ev.key]) { ev.preventDefault(); const [axe, v] = FLECHES[ev.key]; if (inclinaison[axe] !== v) { inclinaison[axe] = v; majInclinaison(); } }
+  else if (ev.key === " " && !ev.repeat) { ev.preventDefault(); $("b-secouer").onclick(); }
+});
+document.addEventListener("keyup", ev => { if (FLECHES[ev.key]) { const [axe] = FLECHES[ev.key]; inclinaison[axe] = 0; majInclinaison(); } });
+
+/* Avertissement : une couleur mise dans un texte (ou l'inverse). */
+const GENRE_BLOC = { ai_couleur: "couleur", ai_image: "image", ai_son: "son" };
+function verifierTypes() {
+  if (!S.ws || !S.app) return;
+  S.ws.getAllBlocks(false).forEach(b => {
+    if (b.type !== "ai_mettre") return;
+    const [c, p] = String(b.getFieldValue("PROP") || "").split("|"), comp = Appli.trouver(S.app, c);
+    const d = comp && Appli.typeDe(comp).props[p], enfant = b.getInputTargetBlock("VAL"), g = enfant && GENRE_BLOC[enfant.type];
+    let m = null;
+    if (d && g && g !== d.t) m = `⚠️ Tu mets ${g === "couleur" ? "une couleur" : g === "image" ? "une image" : "un son"} dans ${c}.${p}. ` + (g === "couleur" ? "Pour changer une couleur, choisis CouleurFond ou CouleurTexte." : g === "image" ? "Pour changer une image, choisis la propriété Image." : "Pour changer un son, choisis la propriété Source.");
+    else if (d && ["couleur", "image", "son"].includes(d.t) && enfant && enfant.type === "text") m = `⚠️ Pour ${p}, utilise le bloc « ${d.t} » (catégorie Couleurs, images, sons).`;
+    b.setWarningText(m);
+  });
+}
+
 /* ---------- Le téléphone tient toujours en entier dans sa colonne ---------- */
 function ajusterTelephones() {
   document.querySelectorAll(".cadre-tel").forEach(c => {
     const t = c.querySelector(".tel"); if (!t || !c.offsetParent) return;
     const h = c.clientHeight, w = c.clientWidth;
-    const e = Math.max(.45, Math.min(1, (h - 6) / 510, (w - 6) / 290));
+    const e = Math.max(.45, Math.min(Number(c.dataset.max) || 1, (h - 6) / 510, (w - 6) / 290));
     t.style.transform = `scale(${e})`; t.style.marginBottom = `${-510 * (1 - e)}px`;
   });
 }
@@ -313,7 +373,12 @@ function dessinerDesign() {
   const pal = $("palette"); pal.innerHTML = "";
   Object.entries(Appli.TYPES).forEach(([t, d]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = `${d.icone} + ${d.nom}`; b.title = d.aide; b.disabled = lecture;
-    b.onclick = () => { const c = Appli.ajouter(S.app, S.ecran, t); S.sel = c.nom; changementDesign(); };
+    b.onclick = () => {
+      if (t === "Lutin" && !ecranCourant().composants.some(x => x.type === "Toile")) Appli.ajouter(S.app, S.ecran, "Toile");
+      const c = Appli.ajouter(S.app, S.ecran, t);
+      if (t === "Lutin") { const n = ecranCourant().composants.filter(x => x.type === "Lutin").length; c.props.X = 20 + (n * 50) % 180; c.props.Y = 20 + Math.floor(n / 4) * 50; }
+      S.sel = c.nom; changementDesign();
+    };
     pal.appendChild(b);
   });
   const be = document.createElement("button"); be.type = "button"; be.textContent = "📱 + Nouvel écran"; be.disabled = lecture;
@@ -340,9 +405,9 @@ function dessinerDesign() {
   ligne(e.nom, "📱");
   e.composants.forEach((c, i) => ligne(c.nom, Appli.TYPES[c.type].icone, i));
   // téléphone (mode design)
-  Appli.dessinerTelephone($("tel-design"), S.app, S.ecran, nom => Appli.trouver(S.app, nom).props, e.props, { design: true, selection: S.sel, choisir: n => { S.sel = n; dessinerDesign(); } });
+  Appli.dessinerTelephone($("tel-design"), S.app, S.ecran, nom => Appli.trouver(S.app, nom).props, e.props, { design: true, selection: S.sel, choisir: n => { if (S.sel !== n) { S.sel = n; dessinerDesign(); } }, placer: placerLutin });
   const inv = $("invisibles"); inv.innerHTML = "";
-  const nv = e.composants.filter(c => !Appli.TYPES[c.type].visible);
+  const nv = e.composants.filter(c => !Appli.TYPES[c.type].visible && !Appli.TYPES[c.type].surToile);
   if (nv.length) { inv.insertAdjacentHTML("beforeend", "Composants non visibles : "); nv.forEach(c => { const s = document.createElement("span"); s.textContent = Appli.TYPES[c.type].icone + " " + c.nom; s.className = S.sel === c.nom ? "sel" : ""; s.onclick = () => { S.sel = c.nom; dessinerDesign(); }; inv.appendChild(s); }); }
   dessinerProps();
 }
@@ -384,9 +449,16 @@ function dessinerProps() {
   }
   if (MODE === "exo") z.insertAdjacentHTML("beforeend", '<p class="aide">⚠️ Garde les noms des composants donnés par l\'exercice : la vérification les utilise.</p>');
 }
+function placerLutin(nom, x, y) {
+  const c = Appli.trouver(S.app, nom); if (!c) return;
+  const T = Number(c.props.Taille) || 40, t = ecranCourant().composants.find(k => k.type === "Toile"), H = t ? Number(t.props.Hauteur) || 300 : 300;
+  c.props.X = Math.max(0, Math.min(240 - T, Math.round(x))); c.props.Y = Math.max(0, Math.min(H - T, Math.round(y)));
+  const im = document.querySelector('#tel-design [data-lutin="' + CSS.escape(nom) + '"]'); if (im) { im.style.left = c.props.X + "px"; im.style.top = c.props.Y + "px"; }
+  clearTimeout(S.minPlacer); S.minPlacer = setTimeout(() => { dessinerProps(); sauverPlusTard(); }, 150);
+}
 const ecranDe = nom => S.app.ecrans.find(e => e.composants.some(c => c.nom === nom));
 function changementDesign(juste) {
-  if (juste) { Appli.dessinerTelephone($("tel-design"), S.app, S.ecran, nom => Appli.trouver(S.app, nom).props, ecranCourant().props, { design: true, selection: S.sel, choisir: n => { S.sel = n; dessinerDesign(); } }); }
+  if (juste) { Appli.dessinerTelephone($("tel-design"), S.app, S.ecran, nom => Appli.trouver(S.app, nom).props, ecranCourant().props, { design: true, selection: S.sel, choisir: n => { if (S.sel !== n) { S.sel = n; dessinerDesign(); } }, placer: placerLutin }); }
   else dessinerDesign();
   sauverPlusTard();
 }

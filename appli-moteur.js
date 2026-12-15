@@ -16,12 +16,16 @@ window.Appli = (function () {
   const hexCouleur = v => COULEURS[String(v).toLowerCase()] || String(v);
 
   const EMOJIS = { chat: "🐱", chien: "🐶", soleil: "☀️", pluie: "🌧️", neige: "❄️", pomme: "🍎", "fusée": "🚀", "cœur": "❤️", "étoile": "⭐", content: "😀", triste: "😢",
-    "trophée": "🏆", cadeau: "🎁", pouce: "👍", fleur: "🌸", ballon: "⚽", musique: "🎵", maison: "🏠", voiture: "🚗", livre: "📘" };
-  const IMAGES = Object.keys(EMOJIS).concat(["dé 1", "dé 2", "dé 3", "dé 4", "dé 5", "dé 6", "feu rouge", "feu orange", "feu vert"]);
+    "trophée": "🏆", cadeau: "🎁", pouce: "👍", fleur: "🌸", ballon: "⚽", musique: "🎵", maison: "🏠", voiture: "🚗", livre: "📘",
+    panier: "🧺", taupe: "🐹", "fantôme": "👻", alien: "👾", "astéroïde": "🪨", "pièce": "🪙", poisson: "🐟", requin: "🦈", abeille: "🐝", fraise: "🍓", bombe: "💣", dragon: "🐉", licorne: "🦄", explosion: "💥", "trou": "🕳️", lapin: "🐰", "météorite": "☄️", "diamant": "💎" };
+  const IMAGES = Object.keys(EMOJIS).concat(["dé 1", "dé 2", "dé 3", "dé 4", "dé 5", "dé 6", "feu rouge", "feu orange", "feu vert", "balle rouge", "balle bleue", "balle verte", "balle jaune", "raquette", "brique"]);
   function imageSvg(nom) {
     let corps;
-    const m = /^dé ([1-6])$/.exec(nom), f = /^feu (rouge|orange|vert)$/.exec(nom);
-    if (m) {
+    const m = /^dé ([1-6])$/.exec(nom), f = /^feu (rouge|orange|vert)$/.exec(nom), bl = /^balle (rouge|bleue|verte|jaune)$/.exec(nom);
+    if (bl) { const c = { rouge: "#e53935", bleue: "#1e88e5", verte: "#43a047", jaune: "#fdd835" }[bl[1]]; corps = `<defs><radialGradient id="g" cx="35%" cy="35%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="#222"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#g)"/>`; }
+    else if (nom === "raquette") corps = `<rect x="2" y="38" width="96" height="24" rx="12" fill="#6c3fd1" stroke="#fff" stroke-width="4"/>`;
+    else if (nom === "brique") corps = `<rect x="2" y="25" width="96" height="50" rx="6" fill="#d9542b" stroke="#7a2b12" stroke-width="4"/><path d="M2 50h96M50 25v25M26 50v25M74 50v25" stroke="#7a2b12" stroke-width="3"/>`;
+    else if (m) {
       const P = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[25, 25], [50, 50], [75, 75]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]], 6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]] }[m[1]];
       corps = `<rect x="6" y="6" width="88" height="88" rx="16" fill="#fff" stroke="#333" stroke-width="4"/>` + P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#222"/>`).join("");
     } else if (f) {
@@ -32,7 +36,9 @@ window.Appli = (function () {
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${corps}</svg>`);
   }
   const SONS = { bip: [[880, .15, "square"]], ding: [[1320, .45, "sine"]], "succès": [[523, .12, "triangle"], [659, .12, "triangle"], [784, .25, "triangle"]],
-    erreur: [[220, .18, "square"], [160, .3, "square"]], klaxon: [[392, .45, "sawtooth"]], sonnette: [[988, .15, "sine"], [784, .3, "sine"]], tambour: [[90, .2, "triangle"]] };
+    erreur: [[220, .18, "square"], [160, .3, "square"]], klaxon: [[392, .45, "sawtooth"]], sonnette: [[988, .15, "sine"], [784, .3, "sine"]], tambour: [[90, .2, "triangle"]],
+    "pièce": [[988, .07, "square"], [1319, .22, "square"]], saut: [[392, .07, "square"], [523, .07, "square"], [784, .12, "square"]], laser: [[1400, .06, "sawtooth"], [900, .06, "sawtooth"], [500, .1, "sawtooth"]],
+    explosion: [[110, .12, "sawtooth"], [70, .35, "sawtooth"]], victoire: [[523, .1, "triangle"], [659, .1, "triangle"], [784, .1, "triangle"], [1047, .4, "triangle"]], "perdu": [[392, .18, "triangle"], [330, .18, "triangle"], [262, .45, "triangle"]] };
   let audio = null;
   /* Voix française : on choisit une voix fr dès qu'elles sont chargées (Chrome les charge après coup). */
   let voixFr = null;
@@ -78,7 +84,12 @@ window.Appli = (function () {
     TexteVersParole: { icone: "🗣️", nom: "Texte → parole", visible: false, aide: "Fait parler le téléphone.", evts: [], methodes: ["Parler"], props: {} },
     Horloge: { icone: "⏱️", nom: "Horloge", visible: false, aide: "Déclenche un événement à intervalle régulier (minuterie).", evts: ["Chronomètre"],
       props: { IntervalleMs: T("nombre", 1000), Actif: T("bool", true) } },
-    Accelerometre: { icone: "📳", nom: "Accéléromètre", visible: false, aide: "Détecte quand on secoue ou incline le téléphone.", evts: ["Secousse"],
+    Toile: { icone: "🎨", nom: "Toile (zone de jeu)", visible: true, aide: "La zone de jeu où bougent les lutins. Elle fait 240 de large ; X va vers la droite, Y vers le bas.", evts: ["Toucher", "Glisser"],
+      params: { Toucher: ["x", "y"], Glisser: ["x", "y"] }, props: { CouleurFond: T("couleur", "bleu foncé"), Hauteur: T("nombre", 300), Visible: T("bool", true) } },
+    Lutin: { icone: "👾", nom: "Lutin (personnage)", visible: false, surToile: true, aide: "Un personnage ou un objet qui se déplace sur la toile. Vitesse : pas par instant ; Direction en degrés (0 = droite, 90 = haut, 180 = gauche, 270 = bas).",
+      evts: ["Toucher", "Collision", "BordAtteint"], params: { Toucher: ["x", "y"], Collision: ["autre"], BordAtteint: ["bord"] },
+      props: { Image: T("image", "balle rouge"), X: T("nombre", 100), Y: T("nombre", 100), Taille: T("nombre", 40), Vitesse: T("nombre", 0), Direction: T("nombre", 0), Visible: T("bool", true) } },
+    Accelerometre: { icone: "📳", nom: "Accéléromètre", visible: false, aide: "Détecte quand on secoue ou incline le téléphone. Sur l'ordinateur : flèches du clavier = incliner, Espace = secouer.", evts: ["Secousse", "Changement"], params: { Changement: ["x", "y"] },
       props: { X: T("nombre", 0, true), Y: T("nombre", 0, true) } }
   };
   const ECRAN = { icone: "📱", evts: ["Initialisation"], props: { Titre: T("texte", "Écran"), CouleurFond: T("couleur", "blanc") } };
@@ -121,7 +132,7 @@ window.Appli = (function () {
   const AUCUN = [["(aucun)", "__aucun__"]];
   function optionsEvenements() {
     const app = appCourante(); if (!app) return AUCUN;
-    const o = tous(app).flatMap(c => (typeDe(c).evts || []).map(ev => [`${c.nom}.${ev}`, `${c.nom}|${ev}`]));
+    const o = tous(app).flatMap(c => { const t = typeDe(c); return (t.evts || []).map(ev => [`${c.nom}.${ev}` + (t.params && t.params[ev] ? ` (${t.params[ev].join(", ")})` : ""), `${c.nom}|${ev}`]); });
     return o.length ? o : AUCUN;
   }
   function optionsProps(ecriture) {
@@ -151,6 +162,18 @@ window.Appli = (function () {
       this.setOutput(true); this.setColour("#808080"); });
     D("ai_image", function () { this.appendDummyInput().appendField("image").appendField(new Blockly.FieldDropdown(IMAGES.map(n => [n, n])), "IMG");
       this.setOutput(true); this.setColour("#808080"); });
+    D("ai_param", function () { this.appendDummyInput().appendField("valeur de l'événement").appendField(new Blockly.FieldDropdown([["x", "x"], ["y", "y"], ["autre (lutin touché)", "autre"], ["bord", "bord"]]), "P");
+      this.setOutput(true); this.setColour("#c88a1a"); this.setTooltip("x, y : où on a touché ou l'inclinaison ; autre : le lutin cogné (Collision) ; bord : haut, bas, gauche ou droite (BordAtteint)."); });
+    D("ai_rebondir", function () { this.appendDummyInput().appendField("faire rebondir").appendField(new Blockly.FieldDropdown(optionsType("Lutin")), "C");
+      this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#d0507a"); this.setTooltip("Le lutin repart dans l'autre sens, comme une balle sur le bord."); });
+    D("ai_deplacer", function () { this.appendValueInput("X").appendField("déplacer").appendField(new Blockly.FieldDropdown(optionsType("Lutin")), "C").appendField("vers x"); this.appendValueInput("Y").appendField("y"); this.setInputsInline(true);
+      this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#d0507a"); });
+    D("ai_notifier", function () { this.appendValueInput("VAL").appendField("afficher la notification");
+      this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#7b4fa0"); });
+    D("ai_vibrer", function () { this.appendDummyInput().appendField("faire vibrer le téléphone 📳");
+      this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#7b4fa0"); });
+    D("ai_sonner", function () { this.appendDummyInput().appendField("jouer le son 🔊").appendField(new Blockly.FieldDropdown(Object.keys(SONS).map(n => [n, n])), "SON");
+      this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#7b4fa0"); });
     D("ai_son", function () { this.appendDummyInput().appendField("son").appendField(new Blockly.FieldDropdown(Object.keys(SONS).map(n => [n, n])), "SON");
       this.setOutput(true); this.setColour("#808080"); });
     const G = window.javascript.javascriptGenerator, Ord = window.javascript.Order, O = Ord.ATOMIC, F = Ord.FUNCTION_CALL;
@@ -165,6 +188,12 @@ window.Appli = (function () {
     G.forBlock.ai_couleur = b => [JSON.stringify(b.getFieldValue("COUL")), O];
     G.forBlock.ai_image = b => [JSON.stringify(b.getFieldValue("IMG")), O];
     G.forBlock.ai_son = b => [JSON.stringify(b.getFieldValue("SON")), O];
+    G.forBlock.ai_param = b => [`RT.param(${JSON.stringify(b.getFieldValue("P"))})`, F];
+    G.forBlock.ai_rebondir = b => `RT.rebondir(${JSON.stringify(b.getFieldValue("C"))});\n`;
+    G.forBlock.ai_deplacer = b => `RT.deplacer(${JSON.stringify(b.getFieldValue("C"))}, ${G.valueToCode(b, "X", Ord.NONE) || 0}, ${G.valueToCode(b, "Y", Ord.NONE) || 0});\n`;
+    G.forBlock.ai_notifier = b => `RT.notifier(${val(b, "VAL")});\n`;
+    G.forBlock.ai_vibrer = () => `RT.vibrer();\n`;
+    G.forBlock.ai_sonner = b => `RT.sonner(${JSON.stringify(b.getFieldValue("SON"))});\n`;
     G.INFINITE_LOOP_TRAP = "RT.boucle();\n";
   }
   const TOOLBOX = {
@@ -172,12 +201,15 @@ window.Appli = (function () {
       { kind: "category", name: "Événements", colour: "#c88a1a", contents: [{ kind: "block", type: "ai_quand" }] },
       { kind: "category", name: "Composants", colour: "#2e8b57", contents: [{ kind: "block", type: "ai_mettre" }, { kind: "block", type: "ai_lire" },
         { kind: "block", type: "ai_jouer" }, { kind: "block", type: "ai_parler", inputs: { VAL: { shadow: { type: "text", fields: { TEXT: "Bonjour" } } } } }, { kind: "block", type: "ai_ecran" }] },
+      { kind: "category", name: "🎮 Jeux et lutins", colour: "#d0507a", contents: [{ kind: "block", type: "ai_param" },
+        { kind: "block", type: "ai_deplacer", inputs: { X: { shadow: { type: "math_number", fields: { NUM: 100 } } }, Y: { shadow: { type: "math_number", fields: { NUM: 100 } } } } },
+        { kind: "block", type: "ai_rebondir" }, { kind: "block", type: "ai_sonner" }, { kind: "block", type: "ai_notifier", inputs: { VAL: { shadow: { type: "text", fields: { TEXT: "Bravo !" } } } } }, { kind: "block", type: "ai_vibrer" }] },
       { kind: "category", name: "Couleurs, images, sons", colour: "#808080", contents: [{ kind: "block", type: "ai_couleur" }, { kind: "block", type: "ai_image" }, { kind: "block", type: "ai_son" }] },
       { kind: "category", name: "Logique", colour: "#5b80a5", contents: [{ kind: "block", type: "controls_if" }, { kind: "block", type: "controls_if", extraState: { hasElse: true } },
         { kind: "block", type: "logic_compare" }, { kind: "block", type: "logic_operation" }, { kind: "block", type: "logic_negate" }, { kind: "block", type: "logic_boolean" }] },
       { kind: "category", name: "Maths", colour: "#5b67a5", contents: [{ kind: "block", type: "math_number" }, { kind: "block", type: "math_arithmetic" },
         { kind: "block", type: "math_random_int", inputs: { FROM: { shadow: { type: "math_number", fields: { NUM: 1 } } }, TO: { shadow: { type: "math_number", fields: { NUM: 6 } } } } },
-        { kind: "block", type: "math_round" }] },
+        { kind: "block", type: "math_round" }, { kind: "block", type: "math_modulo" }, { kind: "block", type: "math_single", fields: { OP: "ABS" } }] },
       { kind: "category", name: "Texte", colour: "#5ba58c", contents: [{ kind: "block", type: "text" }, { kind: "block", type: "text_join" }, { kind: "block", type: "text_length" }] },
       { kind: "category", name: "Variables", colour: "#a55b80", custom: "VARIABLE" },
       { kind: "category", name: "Boucles", colour: "#5ba55b", contents: [{ kind: "block", type: "controls_repeat_ext", inputs: { TIMES: { shadow: { type: "math_number", fields: { NUM: 3 } } } } }] }
@@ -209,6 +241,9 @@ window.Appli = (function () {
         case "couleur": return b("ai_couleur", { COUL: a[0] });
         case "image": return b("ai_image", { IMG: a[0] });
         case "son": return b("ai_son", { SON: a[0] });
+        case "param": return b("ai_param", { P: a[0] });
+        case "mod": return b("math_modulo", null, { DIVIDEND: expr(a[0]), DIVISOR: expr(a[1]) });
+        case "abs": return b("math_single", { OP: "ABS" }, { NUM: expr(a[0]) });
         case "vrai": return b("logic_boolean", { BOOL: "TRUE" });
         case "faux": return b("logic_boolean", { BOOL: "FALSE" });
       }
@@ -224,6 +259,11 @@ window.Appli = (function () {
         case "var": return { type: "variables_set", fields: { VAR: { id: vid(a[0]) } }, inputs: { VALUE: expr(a[1]) } };
         case "ajouter": return { type: "math_change", fields: { VAR: { id: vid(a[0]) } }, inputs: { DELTA: expr(a[1]) } };
         case "si": { const r = { type: "controls_if", inputs: { IF0: expr(a[0]), DO0: { block: suite(a[1]) } } }; if (a[2]) { r.extraState = { hasElse: true }; r.inputs.ELSE = { block: suite(a[2]) }; } return r; }
+        case "rebondir": return { type: "ai_rebondir", fields: { C: a[0] } };
+        case "deplacer": return { type: "ai_deplacer", fields: { C: a[0] }, inputs: { X: expr(a[1]), Y: expr(a[2]) } };
+        case "notifier": return { type: "ai_notifier", inputs: { VAL: expr(a[0]) } };
+        case "vibrer": return { type: "ai_vibrer" };
+        case "sonner": return { type: "ai_sonner", fields: { SON: a[0] } };
         case "repeter": return { type: "controls_repeat_ext", inputs: { TIMES: expr(a[0]), DO: { block: suite(a[1]) } } };
       }
       throw new Error("instruction inconnue " + k);
@@ -259,33 +299,45 @@ window.Appli = (function () {
   /* ---------- Simulateur ---------- */
   const normal = v => String(v == null ? "" : v).trim().replace(/\s+/g, " ");
   const nombreOuTexte = v => (typeof v === "string" && /^\s*-?\d+([.,]\d+)?\s*$/.test(v)) ? Number(v.replace(",", ".")) : v;
+  const LARGEUR_TOILE = 240;
   class Simulateur {
     constructor(app, o = {}) {
       this.app = JSON.parse(JSON.stringify(app)); this.o = o;
       this.etat = {}; tous(this.app).forEach(c => this.etat[c.nom] = { type: c.type, ecran: c.ecran, props: { ...c.props } });
       this.ecran = this.app.ecrans[0].nom; this.handlers = {}; this.paroles = []; this.sons = []; this.erreurs = []; this.minuteries = {};
-      this.compte = 0; this.bulle = null;
+      this.compte = 0; this.bulle = null; this.notif = null; this.params = {}; this.contacts = new Set(); this.notifs = [];
     }
     charger(code) {
       const RT = this;
       const api = { quand: (c, ev, f) => { (this.handlers[c + "|" + ev] = this.handlers[c + "|" + ev] || []).push(f); },
         mettre: (c, p, v) => RT.mettre(c, p, v), lire: (c, p) => RT.lire(c, p), jouer: c => RT.jouer(c), parler: (c, t) => RT.parler(c, t),
-        ouvrirEcran: e => RT.ouvrirEcran(e), boucle: () => { if (++RT.compte > 10000) throw new Error("Une boucle tourne trop longtemps."); } };
+        ouvrirEcran: e => RT.ouvrirEcran(e), param: n => RT.param(n), rebondir: c => RT.rebondir(c), deplacer: (c, x, y) => RT.deplacer(c, x, y),
+        notifier: t => RT.notifier(t), vibrer: () => RT.vibrer(), sonner: s => RT.sonner(s),
+        boucle: () => { if (++RT.compte > 10000) throw new Error("Une boucle tourne trop longtemps."); } };
       try { new Function("RT", code)(api); } catch (e) { this.erreur(e); }
     }
-    erreur(e) { const m = String(e && e.message || e); this.erreurs.push(m); if (this.o.surErreur) this.o.surErreur(m); }
-    declencher(c, ev) {
-      (this.handlers[c + "|" + ev] || []).forEach(f => { this.compte = 0; try { f(); } catch (e) { this.erreur(e); } });
-      this.afficher();
+    erreur(e) { const m = String(e && e.message || e); if (this.erreurs.includes(m)) return; this.erreurs.push(m); if (this.o.surErreur) this.o.surErreur(m); }
+    declencher(c, ev, params) {
+      const h = this.handlers[c + "|" + ev]; if (!h) return;
+      const avant = this.params; this.params = params || {};
+      h.forEach(f => { this.compte = 0; try { f(); } catch (e) { this.erreur(e); } });
+      this.params = avant;
+      this.afficherPlusTard();
+    }
+    param(n) {
+      if (!(n in this.params)) throw new Error(`« valeur de l'événement ${n} » n'existe que dans un événement qui la donne (${n === "autre" ? "Collision" : n === "bord" ? "BordAtteint" : "Toucher, Glisser ou Changement"}).`);
+      return this.params[n];
     }
     demarrer() { this.afficher(); this.declencher(this.ecran, "Initialisation"); this.relancerHorloges(); }
-    arreter() { Object.values(this.minuteries).forEach(clearInterval); this.minuteries = {}; }
+    arreter() { Object.values(this.minuteries).forEach(clearInterval); this.minuteries = {}; clearInterval(this.jeu); this.jeu = null; }
     relancerHorloges() {
       if (!this.o.direct) return;
       Object.values(this.minuteries).forEach(clearInterval); this.minuteries = {};
       Object.entries(this.etat).filter(([, e]) => e.type === "Horloge" && e.ecran === this.ecran && e.props.Actif).forEach(([nom, e]) => {
-        this.minuteries[nom] = setInterval(() => this.declencher(nom, "Chronomètre"), Math.max(100, Number(e.props.IntervalleMs) || 1000));
+        this.minuteries[nom] = setInterval(() => this.declencher(nom, "Chronomètre"), Math.max(50, Number(e.props.IntervalleMs) || 1000));
       });
+      clearInterval(this.jeu); this.jeu = null;
+      if (Object.values(this.etat).some(e => e.type === "Lutin" && e.ecran === this.ecran)) this.jeu = setInterval(() => this.avancer(1), 50);
     }
     verifierComposant(c, p) {
       const e = this.etat[c];
@@ -297,15 +349,16 @@ window.Appli = (function () {
       const e = this.verifierComposant(c, p), d = typeDe({ type: e.type }).props[p];
       if (d.lecture) throw new Error(`${c}.${p} se lit seulement.`);
       if (d.t === "bool") v = v === true || v === "vrai" || v === "true";
-      else if (d.t === "nombre") v = Number(v) || 0;
-      else if (d.t === "couleur") v = nomCouleur(v);
+      else if (d.t === "nombre") { const n = Number(v); if (v !== "" && isNaN(n)) throw new Error(`${c}.${p} attend un nombre, pas « ${v} ».`); v = n || 0; }
+      else if (d.t === "couleur") { v = nomCouleur(v); if (!(String(v).toLowerCase() in COULEURS) && !/^#[0-9a-f]{6}$/i.test(v)) throw new Error(`« ${v} » n'est pas une couleur : utilise le bloc « couleur ».`); }
       else v = v == null ? "" : (typeof v === "number" && !Number.isInteger(v) ? String(Math.round(v * 1000) / 1000) : String(v));
       e.props[p] = v;
       if (e.type === "Horloge") this.relancerHorloges();
       this.afficherPlusTard();
     }
     lire(c, p) { const e = this.verifierComposant(c, p); const v = e.props[p]; return p === "Texte" ? nombreOuTexte(v) : v; }
-    jouer(c) { const e = this.verifierComposant(c); this.sons.push(e.props.Source); if (this.o.direct) jouerSon(e.props.Source); }
+    jouer(c) { const e = this.verifierComposant(c); this.sonner(e.props.Source); }
+    sonner(nom) { this.sons.push(nom); if (this.o.direct) jouerSon(nom); }
     parler(c, t) {
       this.verifierComposant(c); const txt = normal(t); this.paroles.push(txt);
       if (this.o.direct) {
@@ -313,19 +366,82 @@ window.Appli = (function () {
         if (this.o.voix) dire(txt);
       }
     }
+    notifier(t) {
+      const txt = normal(t); this.notifs.push(txt);
+      if (this.o.direct) { this.notif = txt; this.afficherPlusTard(); clearTimeout(this.minNotif); this.minNotif = setTimeout(() => { this.notif = null; this.afficher(); }, 2000); }
+    }
+    vibrer() {
+      this.vibrations = (this.vibrations || 0) + 1;
+      if (!this.o.direct) return;
+      try { navigator.vibrate && navigator.vibrate(200); } catch {}
+      const t = this.o.conteneur; if (t) { t.classList.remove("vibre"); void t.offsetWidth; t.classList.add("vibre"); }
+    }
     ouvrirEcran(e) {
       if (!this.app.ecrans.some(x => x.nom === e)) throw new Error(`L'écran ${e} n'existe pas.`);
-      this.ecran = e; this.afficherPlusTard(); this.relancerHorloges();
+      this.ecran = e; this.contacts.clear(); this.afficherPlusTard(); this.relancerHorloges();
       Promise.resolve().then(() => this.declencher(e, "Initialisation"));
     }
     secouer() { Object.entries(this.etat).filter(([, e]) => e.type === "Accelerometre" && e.ecran === this.ecran).forEach(([n]) => this.declencher(n, "Secousse")); }
-    incliner(x, y) { Object.values(this.etat).filter(e => e.type === "Accelerometre").forEach(e => { e.props.X = x; e.props.Y = y; }); }
+    incliner(x, y) {
+      Object.entries(this.etat).filter(([, e]) => e.type === "Accelerometre").forEach(([n, e]) => {
+        if (e.props.X === x && e.props.Y === y) return;
+        e.props.X = x; e.props.Y = y;
+        if (e.ecran === this.ecran) this.declencher(n, "Changement", { x, y });
+      });
+    }
     tic(nom, n = 1) { for (let i = 0; i < n; i++) { const e = this.etat[nom]; if (e && e.props.Actif && e.ecran === this.ecran) this.declencher(nom, "Chronomètre"); } }
-    afficherPlusTard() { if (this.o.conteneur && !this.attente) { this.attente = true; Promise.resolve().then(() => { this.attente = false; this.afficher(); }); } }
+    /* ----- Jeux : toile et lutins ----- */
+    toile() { return Object.entries(this.etat).find(([, e]) => e.type === "Toile" && e.ecran === this.ecran) || null; }
+    lutins() { return Object.entries(this.etat).filter(([, e]) => e.type === "Lutin" && e.ecran === this.ecran); }
+    rebondir(c) {
+      const e = this.verifierComposant(c), b = this.params.bord || e.dernierBord;
+      let d = Number(e.props.Direction) || 0;
+      if (b === "haut" || b === "bas") d = -d; else if (b === "gauche" || b === "droite") d = 180 - d; else d = d + 180;
+      e.props.Direction = ((d % 360) + 360) % 360;
+      this.afficherPlusTard();
+    }
+    deplacer(c, x, y) { const e = this.verifierComposant(c); e.props.X = Number(x) || 0; e.props.Y = Number(y) || 0; this.afficherPlusTard(); }
+    avancer(n = 1) {
+      const t = this.toile(); if (!t) return;
+      const H = Number(t[1].props.Hauteur) || 300;
+      for (let k = 0; k < n; k++) {
+        for (const [nom, e] of this.lutins()) {
+          const v = Number(e.props.Vitesse) || 0; if (!v) continue;
+          const a = (Number(e.props.Direction) || 0) * Math.PI / 180, T = Number(e.props.Taille) || 40;
+          e.props.X = Math.round(((Number(e.props.X) || 0) + v * Math.cos(a)) * 100) / 100;
+          e.props.Y = Math.round(((Number(e.props.Y) || 0) - v * Math.sin(a)) * 100) / 100;
+          let bord = null;
+          if (e.props.X < 0) { e.props.X = 0; bord = "gauche"; } else if (e.props.X > LARGEUR_TOILE - T) { e.props.X = LARGEUR_TOILE - T; bord = "droite"; }
+          if (e.props.Y < 0) { e.props.Y = 0; bord = "haut"; } else if (e.props.Y > H - T) { e.props.Y = H - T; bord = "bas"; }
+          if (bord) { e.dernierBord = bord; this.declencher(nom, "BordAtteint", { bord }); }
+        }
+        const ls = this.lutins().filter(([, e]) => e.props.Visible);
+        const maintenant = new Set();
+        for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) {
+          const [na, a] = ls[i], [nb, b] = ls[j], ta = Number(a.props.Taille) || 40, tb = Number(b.props.Taille) || 40;
+          const m = .15;  // marge : il faut vraiment se toucher
+          if (a.props.X + ta * (1 - m) > b.props.X + tb * m && b.props.X + tb * (1 - m) > a.props.X + ta * m && a.props.Y + ta * (1 - m) > b.props.Y + tb * m && b.props.Y + tb * (1 - m) > a.props.Y + ta * m) {
+            const cle = na + "|" + nb; maintenant.add(cle);
+            if (!this.contacts.has(cle)) { this.declencher(na, "Collision", { autre: nb }); this.declencher(nb, "Collision", { autre: na }); }
+          }
+        }
+        this.contacts = maintenant;
+      }
+      this.afficherPlusTard();
+    }
+    toucher(x, y) {
+      const t = this.toile(); if (!t) return;
+      const touches = this.lutins().filter(([, e]) => e.props.Visible && x >= e.props.X && x <= e.props.X + (Number(e.props.Taille) || 40) && y >= e.props.Y && y <= e.props.Y + (Number(e.props.Taille) || 40));
+      touches.forEach(([n]) => this.declencher(n, "Toucher", { x, y }));
+      this.declencher(t[0], "Toucher", { x, y });
+    }
+    glisser(x, y) { const t = this.toile(); if (t) this.declencher(t[0], "Glisser", { x, y }); }
+    afficherPlusTard() { if (this.o.conteneur && !this.attente) { this.attente = true; requestAnimationFrame(() => { this.attente = false; this.afficher(); }); } }
     afficher() {
       const z = this.o.conteneur; if (!z) return;
       dessinerTelephone(z, this.app, this.ecran, nom => this.etat[nom].props, this.etat[this.ecran].props, {
-        clic: nom => this.declencher(nom, "Clic"), saisie: (nom, v) => { this.etat[nom].props.Texte = v; }, bulle: this.bulle });
+        clic: nom => this.declencher(nom, "Clic"), saisie: (nom, v) => { this.etat[nom].props.Texte = v; }, bulle: this.bulle, notif: this.notif,
+        toucher: (x, y) => this.toucher(x, y), glisser: (x, y) => this.glisser(x, y) });
     }
   }
 
@@ -333,8 +449,10 @@ window.Appli = (function () {
   function dessinerTelephone(z, app, ecran, propsDe, propsEcran, o = {}) {
     const ec = app.ecrans.find(e => e.nom === ecran) || app.ecrans[0];
     const actif = document.activeElement && z.contains(document.activeElement) ? document.activeElement.dataset.nom : null;
+    const ancien = z.querySelector(".tel"), echelle = ancien ? [ancien.style.transform, ancien.style.marginBottom] : null;
     z.innerHTML = "";
     const tel = document.createElement("div"); tel.className = "tel";
+    if (echelle) { tel.style.transform = echelle[0]; tel.style.marginBottom = echelle[1]; }
     tel.innerHTML = `<div class="tel-haut"><span>9:41</span><span>▂▄▆ 🔋</span></div><div class="tel-titre"></div><div class="tel-ecran"></div><div class="tel-bas"><span></span></div>`;
     tel.querySelector(".tel-titre").textContent = propsEcran.Titre;
     const zone = tel.querySelector(".tel-ecran"); zone.style.background = hexCouleur(propsEcran.CouleurFond);
@@ -347,11 +465,35 @@ window.Appli = (function () {
       else if (c.type === "Label") { el = document.createElement("div"); el.className = "tel-label"; el.textContent = p.Texte; el.style.color = hexCouleur(p.CouleurTexte); el.style.background = hexCouleur(p.CouleurFond); el.style.fontSize = (Number(p.TailleTexte) || 16) + "px"; el.style.fontWeight = p.Gras ? "700" : "400"; }
       else if (c.type === "ZoneDeTexte") { el = document.createElement("input"); el.value = p.Texte; el.placeholder = p.Indice; if (o.saisie) el.oninput = () => o.saisie(c.nom, el.value); if (o.design) el.readOnly = true; }
       else if (c.type === "Image") { el = document.createElement("img"); el.src = imageSvg(p.Image); el.alt = p.Image; el.style.width = (Number(p.Largeur) || 120) + "px"; }
+      else if (c.type === "Toile") {
+        el = document.createElement("div"); el.className = "tel-toile"; el.style.background = hexCouleur(p.CouleurFond); el.style.height = (Number(p.Hauteur) || 300) + "px"; el.style.width = LARGEUR_TOILE + "px";
+        ec.composants.filter(x => x.type === "Lutin").forEach(l => {
+          const q = propsDe(l.nom); if (!q.Visible && !o.design) return;
+          const im = document.createElement("img"); im.className = "tel-lutin" + (o.design && o.selection === l.nom ? " tel-sel" : "") + (!q.Visible ? " tel-cache" : "");
+          im.src = imageSvg(q.Image); im.alt = l.nom; im.draggable = false; im.dataset.lutin = l.nom;
+          const T = Number(q.Taille) || 40; im.style.cssText = `left:${Number(q.X) || 0}px;top:${Number(q.Y) || 0}px;width:${T}px;height:${T}px`;
+          el.appendChild(im);
+        });
+        const coord = ev => { const t = z.querySelector(".tel-toile"); const r = t.getBoundingClientRect(); const k = LARGEUR_TOILE / r.width; return [Math.round((ev.clientX - r.left) * k), Math.round((ev.clientY - r.top) * k)]; };
+        el.onpointerdown = ev => {
+          ev.preventDefault();
+          const [x, y] = coord(ev);
+          if (o.design) { const nomL = ev.target.dataset && ev.target.dataset.lutin; if (nomL) { o.choisir && o.choisir(nomL); z._glisse = { lutin: nomL, dx: x - (Number(propsDe(nomL).X) || 0), dy: y - (Number(propsDe(nomL).Y) || 0) }; } else { o.choisir && o.choisir(c.nom); } return; }
+          z._glisse = { toile: true }; o.toucher && o.toucher(x, y);
+        };
+        if (!z._ecoute) {
+          z._ecoute = true;
+          z.addEventListener("pointermove", ev => { const g = z._glisse; if (!g || !z.querySelector(".tel-toile")) return; const [x, y] = coord(ev); if (g.lutin && z._placer) z._placer(g.lutin, x - g.dx, y - g.dy); else if (g.toile && z._glisserCb) z._glisserCb(x, y); });
+          window.addEventListener("pointerup", () => { z._glisse = null; });
+        }
+        z._placer = o.placer; z._glisserCb = o.glisser;
+      }
       el.classList.add("tel-comp"); el.dataset.nom = c.nom;
-      if (o.design) { el.onclick = ev => { ev.preventDefault(); o.choisir && o.choisir(c.nom); }; if (o.selection === c.nom) el.classList.add("tel-sel"); if (!p.Visible) el.classList.add("tel-cache"); }
+      if (o.design) { if (c.type !== "Toile") el.onclick = ev => { ev.preventDefault(); o.choisir && o.choisir(c.nom); }; if (o.selection === c.nom) el.classList.add("tel-sel"); if (!p.Visible) el.classList.add("tel-cache"); }
       zone.appendChild(el);
     });
     if (o.bulle) { const b = document.createElement("div"); b.className = "tel-bulle"; b.textContent = "🗣️ " + o.bulle; zone.appendChild(b); }
+    if (o.notif) { const b = document.createElement("div"); b.className = "tel-notif"; b.textContent = o.notif; zone.appendChild(b); }
     if (o.design) zone.onclick = ev => { if (ev.target === zone) o.choisir && o.choisir(ec.nom); };
     z.appendChild(tel);
     if (actif) { const el = z.querySelector(`[data-nom="${actif}"]`); if (el && el.tagName === "INPUT") { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
@@ -375,6 +517,12 @@ window.Appli = (function () {
         if (k === "clic") { const st = sim.etat[a[0]]; if (!st) { echec(`Il manque le bouton ${a[0]}.`); break; } if (st.ecran !== sim.ecran || !st.props.Visible) { echec(`Le bouton ${a[0]} n'est pas affiché à l'écran.`); break; } sim.declencher(a[0], "Clic"); }
         else if (k === "taper") { if (!sim.etat[a[0]]) { echec(`Il manque ${a[0]}.`); break; } sim.etat[a[0]].props.Texte = String(a[1]); }
         else if (k === "secouer") sim.secouer();
+        else if (k === "avancer") sim.avancer(a[0] || 1);
+        else if (k === "toucher") sim.toucher(a[0], a[1]);
+        else if (k === "glisser") sim.glisser(a[0], a[1]);
+        else if (k === "toucherLutin") { const st = sim.etat[a[0]]; if (!st) { echec(`Il manque le lutin ${a[0]}.`); break; } const T = Number(st.props.Taille) || 40; sim.toucher(Number(st.props.X) + T / 2, Number(st.props.Y) + T / 2); }
+        else if (k === "voirEntre") { const st = sim.etat[a[0]]; const v = Number(st && st.props[a[1]]); if (!(v >= a[2] && v <= a[3])) { echec(a[4] || `${a[0]}.${a[1]} devrait être entre ${a[2]} et ${a[3]} ; il vaut ${normal(st && st.props[a[1]])}.`); break; } }
+        else if (k === "notif") { const p = sim.notifs[sim.notifs.length - 1] || ""; if (!normal(p).toLowerCase().includes(normal(a[0]).toLowerCase())) { echec(a[1] || `Une notification « ${a[0]} » devrait s'afficher.`); break; } }
         else if (k === "incliner") sim.incliner(a[0], a[1]);
         else if (k === "tic") sim.tic(a[0], a[1] || 1);
         else if (k === "voir") { const st = sim.etat[a[0]]; const v = st ? st.props[a[1]] : undefined; const att = a[2];
@@ -406,8 +554,8 @@ window.Appli = (function () {
       ["Au moins 3 événements « quand … »", evts >= 3],
       ["Une variable", blocs.some(b => b.type === "variables_set" || b.type === "math_change")],
       ["Une condition « si … »", blocs.some(b => b.type === "controls_if")],
-      ["Un son ou une parole", blocs.some(b => b.type === "ai_jouer" || b.type === "ai_parler")],
-      ["Un capteur : l'accéléromètre (secousse) ou l'horloge", blocs.some(b => b.type === "ai_quand" && /\|(Secousse|Chronomètre)$/.test((b.fields || {}).EVT || ""))]
+      ["Un son ou une parole", blocs.some(b => b.type === "ai_jouer" || b.type === "ai_parler" || b.type === "ai_sonner")],
+      ["Un capteur : accéléromètre, horloge, toucher ou collision", blocs.some(b => b.type === "ai_quand" && /\|(Secousse|Changement|Chronomètre|Toucher|Glisser|Collision|BordAtteint)$/.test((b.fields || {}).EVT || ""))]
     ];
   }
 
