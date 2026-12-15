@@ -395,6 +395,7 @@ window.Appli = (function () {
     lutins() { return Object.entries(this.etat).filter(([, e]) => e.type === "Lutin" && e.ecran === this.ecran); }
     rebondir(c) {
       const e = this.verifierComposant(c), b = this.params.bord || e.dernierBord;
+      if (!Number(e.props.Vitesse)) this.erreur(`${c} ne bouge pas (sa Vitesse vaut 0), donc on ne le voit pas rebondir. Donne-lui d'abord une Vitesse (par exemple « mettre ${c}.Vitesse à 5 ») et une Direction.`);
       let d = Number(e.props.Direction) || 0;
       if (b === "haut" || b === "bas") d = -d; else if (b === "gauche" || b === "droite") d = 180 - d; else d = d + 180;
       e.props.Direction = ((d % 360) + 360) % 360;

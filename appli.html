@@ -54,8 +54,11 @@
 .bravo-geant { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.6); z-index: 51; background: var(--papier); border-radius: 24px; padding: 1.2rem 2rem; font-family: var(--f-titre); font-weight: 800; font-size: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,.25); animation: pop .5s forwards; text-align: center; }
 .bravo-geant small { display: block; font-size: 1rem; font-family: var(--f-texte); color: var(--doux); }
 @keyframes pop { to { transform: translate(-50%, -50%) scale(1); } }
-body { overflow: hidden; }
-#app { height: 100%; display: grid; grid-template-rows: auto auto auto 1fr; }
+body { overflow-y: auto; }
+#app { min-height: 100%; display: grid; grid-template-rows: auto auto auto minmax(600px, 1fr); }
+.espace { height: max(600px, 100%); }
+.simu .actions .bouton { padding: .35rem .65rem; font-size: .92rem; }
+.simu .actions { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
 .replier { justify-self: end; margin: -1px 14px 0 0; border: 1px solid var(--trait); border-top: 0; background: var(--papier); border-radius: 0 0 8px 8px; font-size: .8rem; padding: .1rem .7rem; cursor: pointer; color: var(--doux); position: relative; z-index: 2; }
 .bandeau.replie { display: none; }
 .cadre-tel { width: 100%; display: flex; justify-content: center; overflow: hidden; }
@@ -67,7 +70,7 @@ body { overflow: hidden; }
 .barre select { border: 1.5px solid var(--trait); border-radius: 8px; padding: .35rem .5rem; background: var(--papier); max-width: 360px; }
 .barre .droite { margin-left: auto; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .statut { font-size: .85rem; color: var(--doux); }
-.bandeau { background: var(--papier); border-bottom: 1px solid var(--trait); padding: .6rem 14px; display: grid; gap: .45rem; max-height: 34vh; overflow-y: auto; }
+.bandeau { background: var(--papier); border-bottom: 1px solid var(--trait); padding: .6rem 14px; display: grid; gap: .45rem; max-height: 55vh; overflow-y: auto; }
 .bandeau h1 { font-size: 1.25rem; }
 .bandeau .surtitre { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
 .bandeau p, .bandeau ul { margin: .15rem 0; }
@@ -230,8 +233,8 @@ body { overflow: hidden; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
 <script src="config.js?v=20261015b"></script>
 <script src="session.js?v=20261110c"></script>
-<script src="appli-moteur.js?v=20261215c"></script>
-<script src="appli-exercices.js?v=20261215c"></script>
+<script src="appli-moteur.js?v=20261215d"></script>
+<script src="appli-exercices.js?v=20261215d"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
