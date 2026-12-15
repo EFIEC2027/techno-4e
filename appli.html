@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appli Studio : crée ton application</title>
+<link rel="icon" type="image/png" href="logo-efi.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=20261208a">
+<style>
+/* Appli Studio : bandeau (énoncé ou consignes), onglets Designer / Blocs, téléphone simulé. */
+body { overflow: hidden; }
+#app { height: 100%; display: grid; grid-template-rows: auto auto 1fr; }
+.barre { display: flex; align-items: center; gap: .8rem; padding: .5rem 14px; background: var(--papier); border-bottom: 1px solid var(--trait); flex-wrap: wrap; }
+.marque { font-family: var(--f-titre); font-weight: 800; font-size: 1.1rem; display: flex; gap: .5rem; align-items: center; }
+.marque img { width: 32px; height: 32px; border-radius: 7px; }
+.marque span { color: var(--accent); }
+.barre select { border: 1.5px solid var(--trait); border-radius: 8px; padding: .35rem .5rem; background: var(--papier); max-width: 360px; }
+.barre .droite { margin-left: auto; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.statut { font-size: .85rem; color: var(--doux); }
+.bandeau { background: var(--papier); border-bottom: 1px solid var(--trait); padding: .6rem 14px; display: grid; gap: .45rem; max-height: 34vh; overflow-y: auto; }
+.bandeau h1 { font-size: 1.25rem; }
+.bandeau .surtitre { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+.bandeau p, .bandeau ul { margin: .15rem 0; }
+.bandeau details summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: .92rem; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.resultats { display: grid; gap: .3rem; }
+.res { border-radius: 8px; padding: .35rem .7rem; font-size: .93rem; }
+.res.ok { background: var(--ok-doux); color: var(--ok); }
+.res.ko { background: var(--ko-doux); color: var(--ko); }
+.indice { background: var(--surligne-doux); border-radius: 8px; padding: .4rem .7rem; font-size: .92rem; }
+.criteres { list-style: none; padding: 0; margin: .2rem 0; display: grid; gap: .15rem; font-size: .93rem; }
+.criteres li::before { content: "⬜ "; }
+.criteres li.ok::before { content: "✅ "; }
+.note-prof { background: var(--surligne-doux); border-radius: 8px; padding: .5rem .8rem; }
+
+.espace { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+.onglets { display: flex; gap: .3rem; padding: .4rem 14px 0; background: var(--fond); }
+.onglets button { border: 1.5px solid var(--trait); border-bottom: 0; background: var(--fond); border-radius: 10px 10px 0 0; padding: .45rem 1.1rem; font-weight: 700; cursor: pointer; }
+.onglets button.actif { background: var(--papier); color: var(--accent); }
+.vue { background: var(--papier); border-top: 1px solid var(--trait); min-height: 0; }
+#vue-design { display: grid; grid-template-columns: 210px minmax(300px, 1fr) 300px; min-height: 0; height: 100%; }
+#vue-blocs { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: 100%; min-height: 0; }
+.palette { border-right: 1px solid var(--trait); padding: .7rem; overflow-y: auto; display: grid; gap: .3rem; align-content: start; }
+.palette h3, .props h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--doux); margin: .4rem 0 .1rem; }
+.palette button { width: 100%; text-align: left; border: 1.5px solid var(--trait); background: var(--fond); border-radius: 8px; padding: .4rem .6rem; cursor: pointer; font-size: .92rem; }
+.palette button:hover { border-color: var(--accent); }
+.arbre { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.arbre li { display: flex; align-items: center; gap: .3rem; padding: .2rem .35rem; border-radius: 6px; cursor: pointer; }
+.arbre li.sel { background: var(--surligne-doux); font-weight: 700; }
+.arbre li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arbre li button { border: 0; background: none; cursor: pointer; padding: 0 .15rem; font-size: .85rem; opacity: .7; }
+.centre { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; padding: .6rem; overflow-y: auto; min-height: 0; gap: .4rem; }
+.ecrans-onglets { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
+.ecrans-onglets button { border: 1.5px solid var(--trait); background: var(--fond); border-radius: 99px; padding: .2rem .8rem; cursor: pointer; font-size: .88rem; }
+.ecrans-onglets button.actif { border-color: var(--accent); background: var(--accent); color: #fff; }
+.invisibles { font-size: .85rem; color: var(--doux); text-align: center; }
+.invisibles span { display: inline-block; border: 1px dashed var(--trait); border-radius: 6px; padding: .1rem .4rem; margin: .1rem; cursor: pointer; }
+.invisibles span.sel { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.props { border-left: 1px solid var(--trait); padding: .7rem; overflow-y: auto; display: grid; gap: .45rem; align-content: start; }
+.props label { display: grid; gap: .15rem; font-size: .88rem; font-weight: 700; }
+.props label.case { display: flex; align-items: center; gap: .5rem; }
+.props input[type=text], .props input[type=number], .props select { border: 1.5px solid var(--trait); border-radius: 8px; padding: .35rem .5rem; background: var(--papier); font-weight: 400; }
+.props .aide { font-size: .85rem; color: var(--doux); }
+#blockly { height: 100%; min-height: 300px; }
+.simu { border-left: 1px solid var(--trait); padding: .6rem; overflow-y: auto; display: grid; gap: .5rem; justify-items: center; align-content: start; background: var(--fond); }
+.capteurs { width: 100%; max-width: 330px; background: var(--papier); border: 1px solid var(--trait); border-radius: 10px; padding: .5rem .7rem; display: grid; gap: .4rem; font-size: .88rem; }
+.capteurs .ligne { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.erreurs { width: 100%; max-width: 330px; }
+.erreurs div { background: var(--ko-doux); color: var(--ko); border-radius: 8px; padding: .35rem .6rem; font-size: .88rem; margin-bottom: .25rem; }
+
+/* Le téléphone */
+.tel { width: 290px; height: 510px; border-radius: 36px; background: #1b1b1f; padding: 14px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: grid; grid-template-rows: 22px 40px 1fr 22px; color: #111; }
+.tel-haut { display: flex; justify-content: space-between; color: #fff; font-size: .72rem; padding: 2px 14px; font-family: var(--f-code); }
+.tel-titre { background: #3f51b5; color: #fff; font-weight: 700; display: flex; align-items: center; padding: 0 .8rem; border-radius: 10px 10px 0 0; font-size: .98rem; overflow: hidden; white-space: nowrap; }
+.tel-ecran { background: #fff; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px; border-radius: 0 0 10px 10px; position: relative; font-family: Roboto, Arial, sans-serif; }
+.tel-bas { display: flex; justify-content: center; align-items: center; }
+.tel-bas span { width: 90px; height: 4px; border-radius: 4px; background: #666; }
+.tel-ecran button.tel-comp { border: 0; border-radius: 6px; padding: 9px 16px; cursor: pointer; box-shadow: 0 2px 3px rgba(0,0,0,.2); font-family: inherit; max-width: 100%; }
+.tel-ecran button.tel-comp:active { transform: translateY(1px); }
+.tel-ecran .tel-label { padding: 2px 6px; border-radius: 4px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.tel-ecran input.tel-comp { width: 92%; border: 0; border-bottom: 2px solid #3f51b5; padding: 6px 4px; font-size: 15px; background: transparent; color: #111; font-family: inherit; }
+.tel-ecran img.tel-comp { max-width: 100%; }
+.tel-sel { outline: 3px solid #f2c230; outline-offset: 2px; }
+.tel-cache { opacity: .35; }
+.tel-bulle { position: absolute; bottom: 10px; left: 10px; right: 10px; background: #263238; color: #fff; border-radius: 12px; padding: 8px 10px; font-size: .9rem; animation: bulle .2s; }
+@keyframes bulle { from { transform: translateY(10px); opacity: 0; } }
+.secousse { animation: secouer .4s; }
+@keyframes secouer { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+#attente { display: grid; place-items: center; height: 100%; color: var(--doux); }
+@media (max-width: 1100px) { #vue-design { grid-template-columns: 180px 1fr 240px; } #vue-blocs { grid-template-columns: 1fr 320px; } .tel { transform: scale(.9); transform-origin: top center; } }
+</style>
+</head>
+<body>
+<div id="attente">Chargement…</div>
+<div id="app" hidden>
+  <header class="barre">
+    <div class="marque"><img src="logo-efi.png" alt=""> Appli <span>Studio</span></div>
+    <select id="choix-exo" aria-label="Choisir un exercice" hidden></select>
+    <div class="droite">
+      <span class="statut" id="statut"></span>
+      <span id="noms" style="font-weight:700"></span>
+      <a class="bouton" href="index.html">← Accueil</a>
+    </div>
+  </header>
+  <section class="bandeau" id="bandeau"></section>
+  <div class="espace">
+    <nav class="onglets"><button type="button" id="o-design" class="actif">🎨 Designer</button><button type="button" id="o-blocs">🧩 Blocs et test</button></nav>
+    <div class="vue">
+      <div id="vue-design">
+        <aside class="palette">
+          <h3>Ajouter</h3>
+          <div id="palette" style="display:grid;gap:.3rem"></div>
+          <h3>Composants de l'écran</h3>
+          <ul class="arbre" id="arbre"></ul>
+        </aside>
+        <div class="centre">
+          <div class="ecrans-onglets" id="ecrans"></div>
+          <div id="tel-design"></div>
+          <div class="invisibles" id="invisibles"></div>
+        </div>
+        <aside class="props" id="props"></aside>
+      </div>
+      <div id="vue-blocs" hidden>
+        <div id="blockly"></div>
+        <aside class="simu">
+          <div class="actions"><button class="bouton plein" type="button" id="b-relancer">▶ Relancer l'appli</button><label style="display:flex;gap:.3rem;align-items:center;font-size:.88rem"><input type="checkbox" id="voix" checked> Voix</label></div>
+          <div id="tel-simu"></div>
+          <div class="capteurs">
+            <strong>📡 Capteurs simulés</strong>
+            <div class="ligne"><button class="bouton" type="button" id="b-secouer">📳 Secouer</button><span id="ecran-courant" style="color:var(--doux)"></span></div>
+            <label>Inclinaison X <input type="range" min="-10" max="10" value="0" id="incl-x"></label>
+            <label>Inclinaison Y <input type="range" min="-10" max="10" value="0" id="incl-y"></label>
+          </div>
+          <div class="erreurs" id="erreurs"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly_compressed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blocks_compressed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/javascript_compressed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/fr.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+<script src="config.js?v=20261015b"></script>
+<script src="session.js?v=20261110c"></script>
+<script src="appli-moteur.js?v=20261215a"></script>
+<script src="appli-exercices.js?v=20261215a"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const PARAMS = new URLSearchParams(location.search);
+const MODE = PARAMS.has("voir") ? "voir" : PARAMS.has("projet") ? "projet" : PARAMS.has("libre") ? "libre" : "exo";
+const EXOS = window.PARCOURS_APPLI.flatMap((m, im) => m.exercices.map((e, ie) => ({ ...e, module: m, num: `${im + 1}.${ie + 1}` })));
+if (MODE !== "voir" && !Session.exiger()) throw new Error("non connecté");
+const S = { app: null, ecran: "Ecran1", sel: null, exo: null, ws: null, sim: null, debut: Date.now(), chargement: false };
+const moi = () => (Session.membres()[0] || { id: "prof" });
+
+/* ---------- Mémoire (selon le mode) ---------- */
+const cleLocale = () => MODE === "exo" ? null : MODE === "libre" ? "techno-appli-libre:" + moi().id : MODE === "projet" ? "techno-appli-projet:" + moi().id : null;
+function etatCourant() { return { app: S.app, blocs: S.ws ? Blockly.serialization.workspaces.save(S.ws) : S.app.blocs }; }
+let minuterieSauve = null;
+function sauverPlusTard() {
+  clearTimeout(minuterieSauve);
+  minuterieSauve = setTimeout(() => {
+    if (MODE === "voir" || S.chargement) return;
+    const e = etatCourant();
+    if (MODE === "exo") { const W = Session.travail(); W.codes["app:" + S.exo.id] = JSON.stringify(e); Session.sauverTravail(W); }
+    else Session.local.ecrire(cleLocale(), e);
+    if (MODE === "projet") { S.modifie = true; majCriteres(); majStatut(); }
+  }, 400);
+}
+
+/* ---------- Blockly ---------- */
+function initBlockly() {
+  Appli.definirBlocs(Blockly);
+  Appli.fixerAppli(() => S.app);
+  const theme = Blockly.Theme.defineTheme("appli", { base: Blockly.Themes.Classic,
+    fontStyle: { family: "'Atkinson Hyperlegible', 'Segoe UI', sans-serif", weight: "bold", size: 12 },
+    componentStyles: { workspaceBackgroundColour: "#f9fbfb", toolboxBackgroundColour: "#ffffff", flyoutBackgroundColour: "#eef3f2", flyoutOpacity: 1 } });
+  S.ws = Blockly.inject("blockly", { toolbox: Appli.TOOLBOX, renderer: "zelos", theme, trashcan: true, sounds: false, readOnly: MODE === "voir" && false,
+    zoom: { controls: true, wheel: false, startScale: 0.8, maxScale: 1.5, minScale: 0.4 }, media: "https://cdn.jsdelivr.net/npm/blockly@10.4.3/media/",
+    move: { scrollbars: true, drag: true, wheel: true }, grid: { spacing: 24, length: 2, colour: "#dfe8e8", snap: false } });
+  S.ws.addChangeListener(e => { if (S.chargement || e.isUiEvent) return; sauverPlusTard(); relancerPlusTard(); });
+  window.addEventListener("resize", () => Blockly.svgResize(S.ws));
+}
+function chargerBlocs(json) {
+  S.chargement = true;
+  S.ws.clear();
+  try { if (json) Blockly.serialization.workspaces.load(json, S.ws); } catch (e) { console.warn(e); }
+  S.chargement = false;
+}
+
+/* ---------- Simulateur (onglet Blocs) ---------- */
+let minuterieRelance = null;
+function relancerPlusTard() { clearTimeout(minuterieRelance); minuterieRelance = setTimeout(relancer, 500); }
+function relancer() {
+  if (S.sim) S.sim.arreter();
+  $("erreurs").innerHTML = "";
+  const { code, isoles } = Appli.compiler(Blockly, S.ws);
+  S.sim = new Appli.Simulateur(S.app, { conteneur: $("tel-simu"), direct: !$("vue-blocs").hidden, voix: $("voix").checked,
+    surErreur: m => { const d = document.createElement("div"); d.textContent = "⚠️ " + m; $("erreurs").appendChild(d); } });
+  if (isoles.length) { const d = document.createElement("div"); d.textContent = "ℹ️ Un bloc est posé en dehors d'un « quand … » : il ne sera jamais exécuté."; $("erreurs").appendChild(d); }
+  S.sim.charger(code); S.sim.demarrer();
+  majEcranCourant();
+}
+function majEcranCourant() { if (S.sim) $("ecran-courant").textContent = "Écran affiché : " + S.sim.ecran; }
+$("b-relancer").onclick = relancer;
+$("b-secouer").onclick = () => { if (!S.sim) return; const t = $("tel-simu").querySelector(".tel"); if (t) { t.classList.remove("secousse"); void t.offsetWidth; t.classList.add("secousse"); } S.sim.secouer(); };
+$("incl-x").oninput = $("incl-y").oninput = () => S.sim && S.sim.incliner(Number($("incl-x").value), Number($("incl-y").value));
+$("voix").onchange = () => { if (S.sim) S.sim.o.voix = $("voix").checked; };
+setInterval(majEcranCourant, 500);
+
+/* ---------- Onglets ---------- */
+function onglet(nom) {
+  $("o-design").classList.toggle("actif", nom === "design"); $("o-blocs").classList.toggle("actif", nom === "blocs");
+  $("vue-design").hidden = nom !== "design"; $("vue-blocs").hidden = nom !== "blocs";
+  if (nom === "blocs") { Blockly.svgResize(S.ws); relancer(); } else { if (S.sim) S.sim.arreter(); dessinerDesign(); }
+}
+$("o-design").onclick = () => onglet("design");
+$("o-blocs").onclick = () => onglet("blocs");
+
+/* ---------- Designer ---------- */
+const ecranCourant = () => S.app.ecrans.find(e => e.nom === S.ecran) || S.app.ecrans[0];
+function dessinerDesign() {
+  if (!S.app.ecrans.some(e => e.nom === S.ecran)) S.ecran = S.app.ecrans[0].nom;
+  const lecture = MODE === "voir";
+  // palette
+  const pal = $("palette"); pal.innerHTML = "";
+  Object.entries(Appli.TYPES).forEach(([t, d]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = `${d.icone} + ${d.nom}`; b.title = d.aide; b.disabled = lecture;
+    b.onclick = () => { const c = Appli.ajouter(S.app, S.ecran, t); S.sel = c.nom; changementDesign(); };
+    pal.appendChild(b);
+  });
+  const be = document.createElement("button"); be.type = "button"; be.textContent = "📱 + Nouvel écran"; be.disabled = lecture;
+  be.onclick = () => { S.ecran = Appli.ajouterEcran(S.app); S.sel = S.ecran; changementDesign(); };
+  pal.appendChild(be);
+  // écrans
+  const ec = $("ecrans"); ec.innerHTML = "";
+  S.app.ecrans.forEach(e => { const b = document.createElement("button"); b.type = "button"; b.textContent = e.nom; b.className = e.nom === S.ecran ? "actif" : ""; b.onclick = () => { S.ecran = e.nom; S.sel = e.nom; dessinerDesign(); }; ec.appendChild(b); });
+  // arbre
+  const ar = $("arbre"); ar.innerHTML = "";
+  const e = ecranCourant();
+  const ligne = (nom, icone, i) => {
+    const li = document.createElement("li"); li.className = S.sel === nom ? "sel" : "";
+    li.innerHTML = `<span>${icone}</span><span class="nom">${esc(nom)}</span>`;
+    li.onclick = () => { S.sel = nom; dessinerDesign(); };
+    if (i != null && !lecture) {
+      [["▲", -1], ["▼", 1]].forEach(([s, d]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = s; b.title = d < 0 ? "Monter" : "Descendre";
+        b.onclick = ev => { ev.stopPropagation(); const j = i + d; if (j < 0 || j >= e.composants.length) return; [e.composants[i], e.composants[j]] = [e.composants[j], e.composants[i]]; changementDesign(); }; li.appendChild(b); });
+      const del = document.createElement("button"); del.type = "button"; del.textContent = "🗑"; del.title = "Supprimer";
+      del.onclick = ev => { ev.stopPropagation(); supprimerComposant(nom); }; li.appendChild(del);
+    }
+    ar.appendChild(li);
+  };
+  ligne(e.nom, "📱");
+  e.composants.forEach((c, i) => ligne(c.nom, Appli.TYPES[c.type].icone, i));
+  // téléphone (mode design)
+  Appli.dessinerTelephone($("tel-design"), S.app, S.ecran, nom => Appli.trouver(S.app, nom).props, e.props, { design: true, selection: S.sel, choisir: n => { S.sel = n; dessinerDesign(); } });
+  const inv = $("invisibles"); inv.innerHTML = "";
+  const nv = e.composants.filter(c => !Appli.TYPES[c.type].visible);
+  if (nv.length) { inv.insertAdjacentHTML("beforeend", "Composants non visibles : "); nv.forEach(c => { const s = document.createElement("span"); s.textContent = Appli.TYPES[c.type].icone + " " + c.nom; s.className = S.sel === c.nom ? "sel" : ""; s.onclick = () => { S.sel = c.nom; dessinerDesign(); }; inv.appendChild(s); }); }
+  dessinerProps();
+}
+function dessinerProps() {
+  const z = $("props"); z.innerHTML = "";
+  const c = Appli.trouver(S.app, S.sel) || Appli.trouver(S.app, S.ecran);
+  if (!c) return;
+  const lecture = MODE === "voir";
+  const t = Appli.typeDe(c);
+  z.insertAdjacentHTML("beforeend", `<h3>${t.icone} ${c.type === "Ecran" ? "Écran" : esc(Appli.TYPES[c.type].nom)}</h3>`);
+  if (c.type !== "Ecran") z.insertAdjacentHTML("beforeend", `<p class="aide">${esc(Appli.TYPES[c.type].aide)}</p>`);
+  // nom
+  const ln = document.createElement("label"); ln.textContent = "Nom";
+  const inN = document.createElement("input"); inN.type = "text"; inN.value = c.nom; inN.disabled = lecture || (MODE === "exo" && c.type === "Ecran");
+  inN.onchange = () => renommer(c.nom, inN.value.trim());
+  ln.appendChild(inN); z.appendChild(ln);
+  const cible = c.type === "Ecran" ? S.app.ecrans.find(e => e.nom === c.nom) : ecranDe(c.nom).composants.find(x => x.nom === c.nom);
+  Object.entries(t.props).forEach(([p, d]) => {
+    if (d.lecture) { z.insertAdjacentHTML("beforeend", `<p class="aide"><strong>${p}</strong> : se lit dans les blocs (capteur simulé).</p>`); return; }
+    const l = document.createElement("label"); let inp;
+    const maj = v => { cible.props[p] = v; changementDesign(true); };
+    if (d.t === "bool") { l.className = "case"; inp = document.createElement("input"); inp.type = "checkbox"; inp.checked = !!cible.props[p]; inp.onchange = () => maj(inp.checked); l.append(inp, document.createTextNode(p)); }
+    else {
+      l.textContent = p;
+      if (d.t === "couleur" || d.t === "image" || d.t === "son") {
+        inp = document.createElement("select");
+        const liste = d.t === "couleur" ? Object.keys(Appli.COULEURS) : d.t === "image" ? Appli.IMAGES : Object.keys(Appli.SONS);
+        liste.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; inp.appendChild(o); });
+        inp.value = d.t === "couleur" ? Appli.nomCouleur(cible.props[p]) : cible.props[p];
+        inp.onchange = () => { maj(inp.value); if (d.t === "son") Appli.jouerSon(inp.value); };
+      } else { inp = document.createElement("input"); inp.type = d.t === "nombre" ? "number" : "text"; inp.value = cible.props[p]; inp.oninput = () => maj(d.t === "nombre" ? Number(inp.value) || 0 : inp.value); }
+      l.appendChild(inp);
+    }
+    inp.disabled = lecture;
+    z.appendChild(l);
+  });
+  if (c.type === "Ecran" && S.app.ecrans.length > 1 && c.nom !== S.app.ecrans[0].nom && !lecture) {
+    const b = document.createElement("button"); b.className = "bouton"; b.type = "button"; b.textContent = "🗑 Supprimer cet écran"; b.onclick = () => supprimerEcran(c.nom); z.appendChild(b);
+  }
+  if (MODE === "exo") z.insertAdjacentHTML("beforeend", '<p class="aide">⚠️ Garde les noms des composants donnés par l\'exercice : la vérification les utilise.</p>');
+}
+const ecranDe = nom => S.app.ecrans.find(e => e.composants.some(c => c.nom === nom));
+function changementDesign(juste) {
+  if (juste) { Appli.dessinerTelephone($("tel-design"), S.app, S.ecran, nom => Appli.trouver(S.app, nom).props, ecranCourant().props, { design: true, selection: S.sel, choisir: n => { S.sel = n; dessinerDesign(); } }); }
+  else dessinerDesign();
+  sauverPlusTard();
+}
+function blocsQuiUtilisent(nom) {
+  return S.ws.getAllBlocks(false).filter(b => ["EVT", "PROP", "C", "E"].some(f => { const v = b.getFieldValue(f); return v && (v === nom || v.split("|")[0] === nom); }));
+}
+function supprimerComposant(nom) {
+  const bl = blocsQuiUtilisent(nom);
+  if (!confirm(`Supprimer ${nom}${bl.length ? ` et les ${bl.length} bloc(s) qui l'utilisent` : ""} ?`)) return;
+  bl.forEach(b => { if (!b.isDisposed()) b.dispose(true); });
+  const e = ecranDe(nom); e.composants = e.composants.filter(c => c.nom !== nom);
+  S.sel = S.ecran; changementDesign();
+}
+function supprimerEcran(nom) {
+  const e = S.app.ecrans.find(x => x.nom === nom);
+  const bl = [nom, ...e.composants.map(c => c.nom)].flatMap(blocsQuiUtilisent);
+  if (!confirm(`Supprimer l'écran ${nom}, ses composants${bl.length ? ` et ${bl.length} bloc(s)` : ""} ?`)) return;
+  bl.forEach(b => { if (!b.isDisposed()) b.dispose(true); });
+  S.app.ecrans = S.app.ecrans.filter(x => x !== e); S.ecran = S.app.ecrans[0].nom; S.sel = S.ecran; changementDesign();
+}
+function renommer(ancien, neuf) {
+  if (!neuf || neuf === ancien) return dessinerProps();
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(neuf)) { alert("Un nom commence par une lettre, puis seulement des lettres sans accent, des chiffres ou _ (pas d'espace)."); return dessinerProps(); }
+  if (Appli.trouver(S.app, neuf)) { alert("Ce nom est déjà pris."); return dessinerProps(); }
+  const bl = blocsQuiUtilisent(ancien);
+  const c = S.app.ecrans.find(e => e.nom === ancien) || ecranDe(ancien).composants.find(x => x.nom === ancien);
+  c.nom = neuf;
+  S.chargement = true;
+  bl.forEach(b => ["EVT", "PROP", "C", "E"].forEach(f => { const v = b.getFieldValue(f); if (!v) return; const parts = v.split("|"); if (parts[0] === ancien) { parts[0] = neuf; const champ = b.getField(f); if (champ.getOptions) champ.getOptions(false); b.setFieldValue(parts.join("|"), f); } }));
+  S.chargement = false;
+  if (S.ecran === ancien) S.ecran = neuf;
+  S.sel = neuf; changementDesign();
+}
+
+/* ---------- Bandeau selon le mode ---------- */
+function majStatut() {
+  const n = Session.enAttente ? Session.enAttente() : 0;
+  $("statut").textContent = MODE === "voir" ? "Lecture du projet d'un élève" : Session.DEMO ? "Mode démonstration" : MODE === "projet" ? (S.modifie ? "Modifications non envoyées" : S.statutServeur || "") : n ? `${n} résultat(s) en attente d'envoi` : "";
+}
+Session.surChangement && Session.surChangement(majStatut);
+
+function bandeauExo() {
+  const exo = S.exo, z = $("bandeau");
+  const fait = Session.reussisEquipe().has(exo.id);
+  z.innerHTML = `<div class="surtitre">Exercice ${exo.num} · ${esc(exo.module.titre)}${fait ? " · ✓ réussi" : ""}</div><h1>${esc(exo.titre)}</h1><div>${exo.enonce}</div>
+    <details><summary>📖 Rappel du cours</summary>${exo.module.cours}</details>
+    <div class="actions"><button class="bouton plein" type="button" id="b-verifier">✔ Vérifier</button><button class="bouton" type="button" id="b-indice">💡 Indice</button><button class="bouton discret" type="button" id="b-raz">↺ Recommencer</button><span id="suite"></span></div>
+    <div class="resultats" id="resultats"></div>`;
+  let nI = 0;
+  $("b-indice").onclick = () => { const ind = exo.indices || []; if (!ind.length) return; const d = document.createElement("div"); d.className = "indice"; d.textContent = "💡 " + ind[Math.min(nI++, ind.length - 1)]; $("resultats").prepend(d); };
+  $("b-raz").onclick = () => { if (!confirm("Effacer ton travail sur cet exercice et revenir au départ ?")) return; const W = Session.travail(); delete W.codes["app:" + exo.id]; Session.sauverTravail(W); ouvrirExo(exo.id); };
+  $("b-verifier").onclick = verifier;
+}
+async function verifier() {
+  const exo = S.exo, b = $("b-verifier"); b.disabled = true;
+  const { blocs } = etatCourant();
+  const r = await Appli.tester(Blockly, S.app, blocs, exo.tests);
+  Appli.fixerAppli(() => S.app);
+  const nOk = r.filter(x => x.ok).length, reussi = nOk === r.length;
+  const z = $("resultats"); z.innerHTML = "";
+  r.forEach(x => { const d = document.createElement("div"); d.className = "res " + (x.ok ? "ok" : "ko"); d.textContent = (x.ok ? "✓ " : "✗ ") + x.nom + (x.ok ? "" : " : " + x.m); z.appendChild(d); });
+  const duree = Math.round((Date.now() - S.debut) / 1000); S.debut = Date.now();
+  Session.enregistrer({ t: Date.now(), exo: exo.id, reussi, ok: nOk, total: r.length, duree, erreur: reussi ? "" : (r.find(x => !x.ok) || {}).m || "", code: JSON.stringify(etatCourant()).slice(0, 4900) });
+  if (reussi) {
+    const i = EXOS.indexOf(exo), s = EXOS.slice(i + 1).find(e => !Session.reussisEquipe().has(e.id)) || EXOS[i + 1];
+    $("suite").innerHTML = "";
+    const d = document.createElement("span"); d.className = "res ok"; d.textContent = "🎉 Bravo, ton appli marche !"; $("suite").appendChild(d);
+    if (s) { const nb = document.createElement("button"); nb.className = "bouton plein"; nb.type = "button"; nb.textContent = "Exercice suivant →"; nb.onclick = () => ouvrirExo(s.id); $("suite").appendChild(nb); }
+  }
+  remplirChoix(); majStatut(); b.disabled = false;
+}
+function remplirChoix() {
+  const sel = $("choix-exo"); sel.hidden = false; sel.innerHTML = "";
+  const faits = Session.reussisEquipe();
+  window.PARCOURS_APPLI.forEach((m, im) => {
+    const g = document.createElement("optgroup"); g.label = `${im + 1}. ${m.titre}`;
+    m.exercices.forEach((e, ie) => { const o = document.createElement("option"); o.value = e.id; o.textContent = `${faits.has(e.id) ? "✓" : "○"} ${im + 1}.${ie + 1} ${e.titre}`; g.appendChild(o); });
+    sel.appendChild(g);
+  });
+  const lib = document.createElement("optgroup"); lib.label = "Autres";
+  [["__libre", "🧪 Création libre"], ["__projet", "🚀 Mon projet noté"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; lib.appendChild(o); });
+  sel.appendChild(lib);
+  if (S.exo) sel.value = S.exo.id;
+}
+$("choix-exo").onchange = () => { const v = $("choix-exo").value; if (v === "__libre") location.href = "appli.html?libre"; else if (v === "__projet") location.href = "appli.html?projet"; else ouvrirExo(v); };
+function ouvrirExo(id) {
+  const exo = EXOS.find(e => e.id === id) || EXOS.find(e => !Session.reussisEquipe().has(e.id)) || EXOS[0];
+  S.exo = exo; S.debut = Date.now();
+  history.replaceState(null, "", "appli.html?exo=" + exo.id);
+  const W = Session.travail(); let e = null;
+  try { e = W.codes["app:" + exo.id] ? JSON.parse(W.codes["app:" + exo.id]) : null; } catch {}
+  S.app = e ? e.app : Appli.depuisAbregeAppli(exo.depart.app);
+  chargerBlocs(e ? e.blocs : (exo.depart.blocs ? Appli.depuisAbrege(exo.depart.blocs) : null));
+  S.ecran = S.app.ecrans[0].nom; S.sel = S.ecran;
+  bandeauExo(); remplirChoix(); onglet(exo.depart.app.ecrans[0].composants.length ? "blocs" : "design"); dessinerDesign();
+}
+
+/* ---------- Projet noté ---------- */
+function majCriteres() {
+  const l = $("criteres"); if (!l) return;
+  l.innerHTML = "";
+  Appli.criteres(Blockly, S.app, etatCourant().blocs).forEach(([t, ok]) => { const li = document.createElement("li"); li.className = ok ? "ok" : ""; li.textContent = t; l.appendChild(li); });
+}
+function compresser(e) { return LZString.compressToBase64(JSON.stringify(e)); }
+function decompresser(s) { try { return JSON.parse(LZString.decompressFromBase64(s)); } catch { return null; } }
+async function envoyerProjet(op) {
+  if (Session.DEMO) { alert("Mode démonstration : rien n'est envoyé."); return; }
+  const m = moi();
+  if (op === "rendre" && !confirm("Rendre ton projet ? Ton professeur pourra l'ouvrir et le noter. (Tu pourras encore le modifier et le rendre à nouveau.)")) return;
+  $("statut").textContent = "Envoi…";
+  try {
+    const r = await fetch(Session.URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "appli", op, id: m.id, code: m.code, nomAppli: S.app.nom, contenu: compresser(etatCourant()) }) });
+    const d = await r.json();
+    if (!d.ok) { alert(d.erreur === "trop_gros" ? "Ton projet est trop gros pour être envoyé." : d.erreur === "action inconnue" ? "Le script Google de la plateforme n'est pas à jour : préviens ton professeur." : "Envoi impossible : " + d.erreur); majStatut(); return; }
+    S.modifie = false; S.statutServeur = (d.statut === "rendu" ? "✓ Rendu" : "✓ Enregistré") + " à " + new Date(d.enregistre).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    if (op === "rendre") alert("C'est rendu ! Ton professeur peut maintenant ouvrir ton appli.");
+  } catch { alert("Connexion impossible. Ton travail reste enregistré sur cet ordinateur ; réessaie."); }
+  majStatut();
+}
+function bandeauProjet(projetServeur) {
+  const z = $("bandeau");
+  const groupe = Session.membres().length > 1;
+  z.innerHTML = `<div class="surtitre">Projet noté · individuel</div><h1>🚀 Mon application</h1>
+    ${groupe ? '<p class="res ko">Le projet est individuel : connecte-toi seul pour l\'enregistrer à ton nom.</p>' : ""}
+    <details open><summary>Les consignes</summary><p>Invente une application utile ou amusante (un quiz, un jeu de dé, un traducteur qui parle, une calculatrice de recettes…). Donne-lui un nom et un écran d'accueil soigné. Ton appli doit contenir :</p><ul class="criteres" id="criteres"></ul><p>Teste-la dans l'onglet « Blocs et test », puis rends-la.</p></details>
+    <div class="actions"><label style="font-weight:700">Nom de l'appli <input id="nom-appli" style="border:1.5px solid var(--trait);border-radius:8px;padding:.3rem .5rem"></label>
+    <button class="bouton" type="button" id="b-enreg">💾 Enregistrer</button><button class="bouton plein" type="button" id="b-rendre">📤 Rendre mon projet</button></div>
+    ${projetServeur && projetServeur.note != null ? `<div class="note-prof">📝 Note du professeur : <strong>${String(projetServeur.note).replace(".", ",")} / 20</strong>${projetServeur.commentaire ? " · " + esc(projetServeur.commentaire) : ""}</div>` : ""}`;
+  $("nom-appli").value = S.app.nom; $("nom-appli").oninput = () => { S.app.nom = $("nom-appli").value; sauverPlusTard(); };
+  $("b-enreg").onclick = () => envoyerProjet("sauver"); $("b-rendre").onclick = () => envoyerProjet("rendre");
+  majCriteres();
+}
+function bandeauLibre() {
+  $("bandeau").innerHTML = `<div class="surtitre">Création libre · rien n'est noté</div><h1>🧪 Crée l'appli que tu veux</h1><p>Ajoute des composants dans le Designer, programme-les dans les Blocs, puis teste sur le téléphone. Ton travail est gardé sur cet ordinateur.</p>
+    <div class="actions"><button class="bouton discret" type="button" id="b-vider">↺ Tout effacer</button></div>`;
+  $("b-vider").onclick = () => { if (!confirm("Effacer toute ton appli ?")) return; Session.local.ecrire(cleLocale(), null); S.app = Appli.nouvelleAppli("Mon appli"); chargerBlocs(null); S.ecran = "Ecran1"; S.sel = "Ecran1"; dessinerDesign(); };
+}
+
+/* ---------- Démarrage ---------- */
+(async function demarrer() {
+  initBlockly();
+  $("noms").textContent = MODE === "voir" ? "" : Session.noms();
+  $("attente").hidden = true; $("app").hidden = false;
+  if (MODE === "exo") { ouvrirExo(PARAMS.get("exo")); Session.resynchroniser().then(() => { remplirChoix(); majStatut(); }); }
+  else if (MODE === "libre") {
+    const e = Session.local.lire(cleLocale(), null);
+    S.app = e && e.app || Appli.nouvelleAppli("Mon appli"); chargerBlocs(e && e.blocs); S.sel = S.ecran = S.app.ecrans[0].nom;
+    remplirChoix(); $("choix-exo").value = "__libre"; bandeauLibre(); dessinerDesign();
+  } else if (MODE === "projet") {
+    let e = Session.local.lire(cleLocale(), null), serveur = null;
+    if (!Session.DEMO) try {
+      const d = await Session.appelGet({ action: "appliCharger", id: moi().id, code: moi().code });
+      if (d.ok && d.projet) { serveur = d.projet; S.statutServeur = serveur.statut === "rendu" ? "✓ Rendu" : "✓ Enregistré sur le serveur"; const p = decompresser(serveur.contenu); if (p && (!e || !e.app || confirm("Reprendre la version enregistrée sur le serveur ? (OK = version du serveur, Annuler = version de cet ordinateur)"))) e = p; }
+    } catch {}
+    S.app = e && e.app || Appli.nouvelleAppli("Mon appli"); chargerBlocs(e && e.blocs); S.sel = S.ecran = S.app.ecrans[0].nom;
+    remplirChoix(); $("choix-exo").value = "__projet"; bandeauProjet(serveur); dessinerDesign();
+    window.addEventListener("beforeunload", ev => { if (S.modifie && !Session.DEMO) { ev.preventDefault(); ev.returnValue = ""; } });
+  } else {
+    let p = null; try { p = JSON.parse(sessionStorage.getItem("techno-appli-voir")); } catch {}
+    if (!p) { $("bandeau").innerHTML = "<p>Ouvre un projet depuis la page « Projets Appli » de ton suivi.</p>"; return; }
+    const e = decompresser(p.contenu) || { app: Appli.nouvelleAppli("?"), blocs: null };
+    S.app = e.app; chargerBlocs(e.blocs); S.sel = S.ecran = S.app.ecrans[0].nom;
+    $("bandeau").innerHTML = `<div class="surtitre">Projet de ${esc(p.prenom)} ${esc(p.nom)} · ${esc(p.classe)} · ${p.statut === "rendu" ? "rendu" : "brouillon"}</div><h1>${esc(p.nomAppli || S.app.nom)}</h1><ul class="criteres" id="criteres"></ul><p class="aide">Tu peux tout tester et déplacer les blocs : rien n'est enregistré.</p>`;
+    majCriteres(); dessinerDesign();
+  }
+  majStatut();
+})();
+</script>
+</body>
+</html>

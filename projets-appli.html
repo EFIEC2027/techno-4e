@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projets Appli : suivi et notes</title>
+<link rel="icon" type="image/png" href="logo-efi.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
+<link rel="stylesheet" href="style.css?v=20261208a">
+<style>
+main { max-width: 1150px; margin: 0 auto; padding: 1.2rem 16px 4rem; display: grid; gap: 1rem; }
+header.barre { display: flex; gap: 1rem; align-items: center; padding: .6rem 16px; background: var(--papier); border-bottom: 1px solid var(--trait); flex-wrap: wrap; }
+header .marque { font-family: var(--f-titre); font-weight: 800; }
+header .droite { margin-left: auto; display: flex; gap: .5rem; }
+.carte { background: var(--papier); border: 1px solid var(--trait); border-radius: 12px; padding: 1rem 1.2rem; }
+table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--trait); vertical-align: middle; }
+th { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--doux); }
+.etat { border-radius: 99px; padding: .1rem .6rem; font-size: .82rem; font-weight: 700; }
+.etat.rendu { background: var(--ok-doux); color: var(--ok); }
+.etat.brouillon { background: var(--surligne-doux); }
+.etat.rien { background: var(--fond); color: var(--doux); }
+td input.note { width: 4.5rem; border: 1.5px solid var(--trait); border-radius: 8px; padding: .3rem .4rem; }
+td input.comm { width: 100%; min-width: 180px; border: 1.5px solid var(--trait); border-radius: 8px; padding: .3rem .4rem; }
+.crit { font-size: .8rem; color: var(--doux); white-space: nowrap; }
+.filtres { display: flex; gap: .4rem; flex-wrap: wrap; }
+.puce { border: 1.5px solid var(--trait); background: var(--papier); border-radius: 99px; padding: .25rem .8rem; cursor: pointer; }
+.puce[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#connexion { max-width: 380px; margin: 3rem auto; }
+#connexion input { width: 100%; border: 1.5px solid var(--trait); border-radius: 8px; padding: .5rem; margin: .4rem 0 .8rem; }
+</style>
+</head>
+<body>
+<header class="barre"><span class="marque">📱 Projets Appli · suivi et notes</span><div class="droite"><a class="bouton" href="prof.html">← Suivi</a><button class="bouton" type="button" id="b-actu">Actualiser</button></div></header>
+<main>
+  <form class="carte" id="connexion" hidden><h2>Mot de passe du professeur</h2><input type="password" id="cle" autocomplete="current-password" required><button class="bouton plein">Entrer</button><p id="err" style="color:var(--ko)"></p></form>
+  <section class="carte" id="zone" hidden>
+    <div class="filtres" id="classes"></div>
+    <p id="resume" style="color:var(--doux)"></p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Élève</th><th>Appli</th><th>État</th><th>Critères</th><th></th><th>Note /20</th><th>Commentaire</th></tr></thead><tbody id="lignes"></tbody></table></div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+<script src="config.js?v=20261015b"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const URL_SERVEUR = (window.CONFIG && CONFIG.url || "").trim();
+const store = { lire(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch { return null; } }, ecrire(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
+let CLE = store.lire("techno4e:cle"), LISTE = [], CLASSE = null;
+async function prof(op, extra) {
+  const r = await fetch(URL_SERVEUR, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: "prof", cle: CLE, op }, extra || {})) });
+  return r.json();
+}
+function criteres(p) {
+  // Recompte simple des critères à partir du projet (sans Blockly).
+  try {
+    const e = JSON.parse(LZString.decompressFromBase64(p.contenu)); const app = e.app; const blocs = [];
+    (function f(o) { if (!o || typeof o !== "object") return; if (o.type) blocs.push(o); Object.values(o).forEach(f); })(e.blocs && e.blocs.blocks);
+    const vis = app.ecrans.flatMap(x => x.composants).filter(c => ["Bouton", "Label", "ZoneDeTexte", "Image"].includes(c.type)).length;
+    const l = [vis >= 5, app.ecrans.length >= 2 && blocs.some(b => b.type === "ai_ecran"), blocs.filter(b => b.type === "ai_quand").length >= 3, blocs.some(b => b.type === "variables_set" || b.type === "math_change"),
+      blocs.some(b => b.type === "controls_if"), blocs.some(b => b.type === "ai_jouer" || b.type === "ai_parler"), blocs.some(b => b.type === "ai_quand" && /\|(Secousse|Chronomètre)$/.test((b.fields || {}).EVT || ""))];
+    return `${l.filter(Boolean).length} / 7`;
+  } catch { return "?"; }
+}
+async function charger() {
+  $("resume").textContent = "Chargement…";
+  const d = await prof("applis");
+  if (!d.ok) { if (d.erreur === "mot_de_passe") { CLE = null; montrerConnexion("Mot de passe incorrect."); } else $("resume").textContent = d.erreur === "operation" ? "Le script Google n'est pas à jour : recollez Code.gs et déployez une nouvelle version." : "Erreur : " + d.erreur; return; }
+  LISTE = d.applis;
+  const classes = [...new Set(LISTE.map(p => p.classe))].sort();
+  if (!CLASSE || !classes.includes(CLASSE)) CLASSE = classes[0] || null;
+  $("classes").innerHTML = "";
+  classes.forEach(c => { const b = document.createElement("button"); b.className = "puce"; b.type = "button"; b.textContent = c; b.setAttribute("aria-pressed", String(c === CLASSE)); b.onclick = () => { CLASSE = c; charger(); }; $("classes").appendChild(b); });
+  dessiner();
+}
+function dessiner() {
+  const l = LISTE.filter(p => p.classe === CLASSE).sort((a, b) => (a.nom + a.prenom).localeCompare(b.nom + b.prenom, "fr"));
+  $("resume").textContent = l.length ? `${l.filter(p => p.statut === "rendu").length} rendu(s), ${l.filter(p => p.statut !== "rendu").length} brouillon(s) enregistré(s). Les élèves qui n'ont jamais enregistré n'apparaissent pas.` : "Aucun projet enregistré pour l'instant.";
+  const tb = $("lignes"); tb.innerHTML = "";
+  l.forEach(p => {
+    const tr = document.createElement("tr");
+    const quand = p.rendu ? "rendu le " + new Date(p.rendu).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+    tr.innerHTML = `<td><strong>${esc(p.nom)}</strong> ${esc(p.prenom)}</td><td>${esc(p.nomAppli || "—")}</td><td><span class="etat ${p.statut === "rendu" ? "rendu" : "brouillon"}">${p.statut === "rendu" ? "Rendu" : "Brouillon"}</span> <span class="crit">${quand}</span></td>
+      <td class="crit">${criteres(p)}</td><td><button class="bouton" type="button">▶ Ouvrir</button></td><td><input class="note" inputmode="decimal" value="${p.note == null ? "" : String(p.note).replace(".", ",")}"></td><td><input class="comm" value="${esc(p.commentaire || "")}"></td>`;
+    tr.querySelector("button").onclick = () => { try { sessionStorage.setItem("techno-appli-voir", JSON.stringify(p)); } catch {} window.open("appli.html?voir", "_blank"); };
+    const enreg = async () => { const r = await prof("noterAppli", { id: p.id, note: tr.querySelector(".note").value.replace(",", "."), commentaire: tr.querySelector(".comm").value }); tr.style.background = r.ok ? "var(--ok-doux)" : "var(--ko-doux)"; setTimeout(() => tr.style.background = "", 800); };
+    tr.querySelector(".note").onchange = enreg; tr.querySelector(".comm").onchange = enreg;
+    tb.appendChild(tr);
+  });
+}
+function montrerConnexion(msg) { $("connexion").hidden = false; $("zone").hidden = true; $("err").textContent = msg || ""; }
+$("connexion").onsubmit = ev => { ev.preventDefault(); CLE = $("cle").value; store.ecrire("techno4e:cle", CLE); $("connexion").hidden = true; $("zone").hidden = false; charger(); };
+$("b-actu").onclick = () => CLE && charger();
+if (!URL_SERVEUR) { document.querySelector("main").innerHTML = "<p class='carte'>Mode démonstration : pas de serveur.</p>"; }
+else if (CLE) { $("zone").hidden = false; charger(); } else montrerConnexion();
+</script>
+</body>
+</html>
