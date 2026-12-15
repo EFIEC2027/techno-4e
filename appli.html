@@ -213,7 +213,7 @@ body { overflow-y: auto; }
       <div id="vue-blocs" hidden>
         <div id="blockly"></div>
         <aside class="simu">
-          <div class="actions"><button class="bouton plein" type="button" id="b-relancer">▶ Relancer</button><button class="bouton" type="button" id="b-secouer">📳 Secouer</button><button class="bouton" type="button" id="b-grand" title="Jouer en grand sur l'ordinateur">🎮 Grand écran</button><label style="display:flex;gap:.3rem;align-items:center;font-size:.88rem"><input type="checkbox" id="voix" checked> Voix</label></div>
+          <div class="actions"><button class="bouton plein" type="button" id="b-relancer">▶ Relancer</button><button class="bouton" type="button" id="b-secouer">📳 Secouer</button><button class="bouton" type="button" id="b-grand" title="Jouer en grand sur l'ordinateur">🎮 Grand écran</button><label style="display:flex;gap:.3rem;align-items:center;font-size:.88rem"><input type="checkbox" id="voix" checked> Voix</label><small style="color:var(--doux);font-size:.72rem" title="Version du studio">version 15/12 · 17 h 15</small></div>
           <div class="cadre-tel" id="tel-simu"></div>
           <details class="capteurs"><summary><strong>📡 Inclinaison</strong> <span id="ecran-courant" style="color:var(--doux)"></span></summary>
             <label>Inclinaison X <input type="range" min="-10" max="10" value="0" id="incl-x"></label>
@@ -233,8 +233,8 @@ body { overflow-y: auto; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
 <script src="config.js?v=20261015b"></script>
 <script src="session.js?v=20261110c"></script>
-<script src="appli-moteur.js?v=20261215e"></script>
-<script src="appli-exercices.js?v=20261215e"></script>
+<script src="appli-moteur.js?v=20261215f"></script>
+<script src="appli-exercices.js?v=20261215f"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);

@@ -49,10 +49,11 @@ window.Appli = (function () {
   function dire(texte) {
     if (!window.speechSynthesis) return false;
     try {
-      speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(texte));
       u.lang = "fr-FR"; if (voixFr) u.voice = voixFr; u.rate = 1; u.pitch = 1.1;
-      speechSynthesis.speak(u); speechSynthesis.resume();
+      const parler = () => { speechSynthesis.speak(u); speechSynthesis.resume(); };
+      // Chrome avale parfois une phrase lancée juste après cancel() : on attend un peu dans ce cas.
+      if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(parler, 80); } else parler();
       return true;
     } catch { return false; }
   }
