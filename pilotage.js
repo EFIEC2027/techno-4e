@@ -167,13 +167,16 @@
       zE.innerHTML = zA.innerHTML = zC.innerHTML = m;
     } else {
       const evals = reg.evaluations || (window.EVALUATIONS || []).map(e => e.id);
-      const titre = id => ((window.EVALUATIONS || []).find(e => e.id === id) || {}).titre || id;
+      const titre1 = id => ((window.EVALUATIONS || []).find(e => e.id === id) || {}).titre || id;
+      const titre = id => String(id).split("+").map(titre1).join(" + ");
+      // Évaluation + son rattrapage bonus, ouverts ensemble : chaque élève reçoit la première qu'il n'a pas rendue.
+      const combos = (window.EVALUATIONS || []).filter(e => e.cumulAvec && evals.includes(e.id) && evals.includes(e.cumulAvec)).map(e => e.cumulAvec + "+" + e.id);
       const finDefaut = tsVersHeure(Date.now() + 55 * MIN).slice(0, 5);
       zE.innerHTML = classes.map(c => {
         const o = ouvertes[c], fin = reg.fins && reg.fins[c];
         return `<div class="pil-ligne" data-classe="${esc(c)}"><span class="classe">${esc(c)}</span>
           <span class="pil-etat ${o ? "ouvert" : ""}">${o ? `Ouverte : ${esc(titre(o))}${fin ? " · fermeture auto à " + tsVersHeure(fin) : ""}` : "Rien d'ouvert"}</span>
-          <select class="ev">${evals.map(id => `<option value="${esc(id)}"${id === o ? " selected" : ""}>${esc(titre(id))}</option>`).join("")}</select>
+          <select class="ev">${evals.map(id => `<option value="${esc(id)}"${id === o ? " selected" : ""}>${esc(titre(id))}</option>`).join("")}${combos.map(id => `<option value="${esc(id)}"${id === o ? " selected" : ""}>Les deux : ${esc(titre(id))}</option>`).join("")}</select>
           <label>fermer à <input type="time" class="fin" value="${finDefaut}"></label>
           <button class="bouton plein b-ouvrir" type="button">Ouvrir</button>${o ? `<button class="bouton b-fermer" type="button">Fermer</button>` : ""}</div>`;
       }).join("") || `<p class="sous">Aucune classe.</p>`;
@@ -181,7 +184,7 @@
         const c = l.dataset.classe;
         l.querySelector(".b-ouvrir").addEventListener("click", () => {
           const ev = l.querySelector(".ev").value, f = l.querySelector(".fin").value;
-          if (confirm(`Ouvrir « ${titre(ev)} » pour la ${c}${f ? `, avec fermeture automatique à ${f}` : ""} ?`)) prof("ouvrir", { classe: c, evaluation: ev, fin: f ? heureVersTs(f) : null });
+          if (confirm(`Ouvrir « ${titre(ev)} » pour la ${c}${f ? `, avec fermeture automatique à ${f}` : ""} ?${ev.includes("+") ? "\n\nChaque élève reçoit automatiquement la première qu'il n'a pas encore rendue : ceux qui n'ont pas fait l'évaluation entière la font, les autres font le rattrapage." : ""}`)) prof("ouvrir", { classe: c, evaluation: ev, fin: f ? heureVersTs(f) : null });
         });
         const bf = l.querySelector(".b-fermer");
         if (bf) bf.addEventListener("click", () => prof("fermer", { classe: c }));

@@ -510,7 +510,7 @@ function dessinerBloques() {
   const actif = ouvertes.length || defiEnCours();
   z.classList.toggle("calme", !l.length);
   z.hidden = !l.length && !actif;
-  if (!l.length) { z.innerHTML = actif ? `🔓 <strong>${ouvertes.length ? "Évaluation ouverte (" + ouvertes.join(", ") + ")" : "Défi en cours"} : aucun élève bloqué.</strong> Si un élève sort, il apparaît ici avec un bouton « Débloquer » (mise à jour toutes les 15 s).` : ""; return; }
+  if (!l.length) { z.innerHTML = actif ? `🔓 <strong>${ouvertes.length ? "Évaluation ouverte (" + ouvertes.map(c => c + " : " + String(BRUT.evaluations.ouvertes[c]).replace("+", " + ")).join(", ") + ")" : "Défi en cours"} : aucun élève bloqué.</strong> Si un élève sort, il apparaît ici avec un bouton « Débloquer » (mise à jour toutes les 15 s).` : ""; return; }
   z.innerHTML = `<strong>🔒 ${l.length} poste${l.length > 1 ? "s" : ""} bloqué${l.length > 1 ? "s" : ""} :</strong>`;
   l.sort((a, b) => a.inc - b.inc).forEach(x => {
     const b = document.createElement("button");
@@ -1062,7 +1062,7 @@ function etatsEvaluation(liste, evId) {
 function dessinerEvaluation(liste) {
   const sel = $("choix-eval");
   const ouvertes = (BRUT.evaluations && BRUT.evaluations.ouvertes) || {};
-  const ouverte = Object.values(ouvertes)[0] || null;
+  const ouverte = (String(Object.values(ouvertes)[0] || "").split("+")[0]) || null;
   if (!EVAL_CHOISIE) {
     const avecDonnees = ((BRUT.evaluations && BRUT.evaluations.lignes) || []).map(l => l[2]);
     EVAL_CHOISIE = ouverte || avecDonnees[avecDonnees.length - 1] || (LISTE_EVALS[0] && LISTE_EVALS[0].id) || null;
@@ -1073,7 +1073,7 @@ function dessinerEvaluation(liste) {
   if (!meta) { $("ev-titre").textContent = "Aucune évaluation"; return; }
   $("ev-titre").textContent = meta.titre;
   const pastille = document.createElement("span");
-  const classesOuvertes = Object.keys(ouvertes).filter(c => ouvertes[c] === meta.id).sort();
+  const classesOuvertes = Object.keys(ouvertes).filter(c => String(ouvertes[c]).split("+").includes(meta.id)).sort();
   pastille.className = "ev-ouverte" + (classesOuvertes.length ? "" : " ev-fermee");
   pastille.textContent = classesOuvertes.length ? "Ouverte pour " + classesOuvertes.join(", ") : "Fermée";
   $("ev-titre").appendChild(pastille);
@@ -1234,6 +1234,6 @@ if (DEMO) { CLE = "demo"; ouvrir(); }
 else { CLE = store.lire("techno4e:cle"); if (CLE) ouvrir(); }
 </script>
 <script src="appli-exercices.js?v=20261215i"></script>
-<script src="pilotage.js?v=20261215a"></script>
+<script src="pilotage.js?v=20261216a"></script>
 </body>
 </html>
