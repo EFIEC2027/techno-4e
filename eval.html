@@ -1246,7 +1246,7 @@ function afficherCorrection() {
   $("fin-titre").textContent = "Copie rendue";
   $("fin-note").textContent = virgule(r.note20);
   $("fin-sur").textContent = ` / ${S.meta.bareme || 20}`;
-  $("fin-texte").textContent = S.meta.bareme ? `Tu gagnes ${virgule(r.note20)} point${r.note20 > 1 ? "s" : ""} bonus, ajouté${r.note20 > 1 ? "s" : ""} à ta note de l'évaluation sur les blocs (sans dépasser 20). Voici la correction, question par question.` : `Tu as obtenu ${virgule(r.total)} points sur ${r.max}. Voici la correction, question par question.`;
+  $("fin-texte").textContent = S.meta.bareme ? `Tu gagnes ${virgule(r.note20)} point${r.note20 > 1 ? "s" : ""} bonus, ajouté${r.note20 > 1 ? "s" : ""} à ta note de l'évaluation sur les blocs (sans dépasser 20). Si tu fais plusieurs rattrapages, on garde ton meilleur bonus. Voici la correction, question par question.` : `Tu as obtenu ${virgule(r.total)} points sur ${r.max}. Voici la correction, question par question.`;
   const zone = $("fin-correction");
   zone.innerHTML = "";
   if (enGroupe() && r.notes) {

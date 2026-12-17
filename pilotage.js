@@ -170,7 +170,9 @@
       const titre1 = id => ((window.EVALUATIONS || []).find(e => e.id === id) || {}).titre || id;
       const titre = id => String(id).split("+").map(titre1).join(" + ");
       // Évaluation + son rattrapage bonus, ouverts ensemble : chaque élève reçoit la première qu'il n'a pas rendue.
-      const combos = (window.EVALUATIONS || []).filter(e => e.cumulAvec && evals.includes(e.id) && evals.includes(e.cumulAvec)).map(e => e.cumulAvec + "+" + e.id);
+      const bonus = (window.EVALUATIONS || []).filter(e => e.cumulAvec && evals.includes(e.id) && evals.includes(e.cumulAvec));
+      const combos = bonus.map(e => e.cumulAvec + "+" + e.id);
+      [...new Set(bonus.map(e => e.cumulAvec))].forEach(c => { const ids = bonus.filter(e => e.cumulAvec === c).map(e => e.id); if (ids.length > 1) combos.push([c, ...ids].join("+")); });
       const finDefaut = tsVersHeure(Date.now() + 55 * MIN).slice(0, 5);
       zE.innerHTML = classes.map(c => {
         const o = ouvertes[c], fin = reg.fins && reg.fins[c];

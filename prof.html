@@ -1028,10 +1028,15 @@ function noteDe(id, evId) {
   let c = {}; try { c = JSON.parse(l[l.length - 1][4]); } catch {}
   return noteSur20(c);
 }
+/* Plusieurs rattrapages pour la même évaluation (2e chance) : on garde le MEILLEUR bonus. */
+function meilleurBonus(id, cumulAvec) {
+  const ns = (window.EVALUATIONS || []).filter(e => e.cumulAvec === cumulAvec).map(e => noteDe(id, e.id)).filter(n => n !== null);
+  return ns.length ? Math.max(...ns) : null;
+}
 function cumulBonus(x, meta) {
-  const s0 = noteDe(x.s.id, meta.cumulAvec);
-  if (s0 === null && !x.rendu) return null;
-  return Math.min(20, (s0 || 0) + (x.rendu ? noteSur20(x.rendu) : 0));
+  const s0 = noteDe(x.s.id, meta.cumulAvec), b = meilleurBonus(x.s.id, meta.cumulAvec);
+  if (s0 === null && b === null) return null;
+  return Math.min(20, (s0 || 0) + (b || 0));
 }
 const noteSur20 = r => r ? (typeof r.note20 === "number" ? r.note20 : (r.max ? Math.round(r.total / r.max * 40) / 2 : 0)) : null;
 const detailQ = (r, k) => r && r.details ? (r.details.find(d => d.q === k + 1) || (r.details.every(d => d.q === undefined) ? r.details[k] : null)) : null;
@@ -1118,9 +1123,9 @@ function dessinerEvaluation(liste) {
       } },
     { cle: "incidents", titre: "Incidents", valeur: x => x.incidents.length,
       rendu: (td, x) => { td.textContent = x.incidents.length || ""; td.title = x.incidents.map(i => `${dateHeure(i.t)} : ${NOMS_INCIDENTS[i.type] || i.type}`).join("\n"); if (x.incidents.length) td.style.color = "var(--ko)"; td.style.fontWeight = "700"; } },
-    ...(meta.cumulAvec ? [{ cle: "cumul", titre: "Note + bonus", valeur: x => cumulBonus(x, meta),
+    ...(meta.cumulAvec ? [{ cle: "cumul", titre: "Note + meilleur bonus", valeur: x => cumulBonus(x, meta),
       rendu: (td, x) => { const c = cumulBonus(x, meta); if (c === null) return; const s0 = noteDe(x.s.id, meta.cumulAvec);
-        td.textContent = String(c).replace(".", ","); td.style.fontWeight = "800"; td.title = `Note de l'évaluation ${s0 === null ? "(pas rendue)" : String(s0).replace(".", ",")} + points bonus (20 au maximum)`; } }] : []),
+        td.textContent = String(c).replace(".", ","); td.style.fontWeight = "800"; td.title = `Note de l'évaluation ${s0 === null ? "(pas rendue)" : String(s0).replace(".", ",")} + meilleur bonus ${String(meilleurBonus(x.s.id, meta.cumulAvec) ?? 0).replace(".", ",")} (20 au maximum)`; } }] : []),
     { cle: "note", titre: meta.bareme ? `Bonus / ${meta.bareme}` : "Note / 20", valeur: x => noteSur20(x.rendu),
       rendu: (td, x) => {
         if (!x.rendu) return;
@@ -1185,11 +1190,11 @@ $("b-csv-eval").addEventListener("click", () => {
   const meta = LISTE_EVALS.find(e => e.id === EVAL_CHOISIE);
   if (!meta) return;
   const etats = etatsEvaluation(calculer(), meta.id);
-  const entete = ["identifiant", "classe", "prenom", "nom", "statut", meta.bareme ? "bonus_sur_" + meta.bareme : "note_sur_20", ...(meta.cumulAvec ? ["note_evaluation", "note_plus_bonus"] : []), ...(meta.groupe ? ["groupe", "note_groupe_sur_20"] : []), "incidents", ...Array.from({ length: meta.nb }, (_, k) => "q" + (k + 1))];
+  const entete = ["identifiant", "classe", "prenom", "nom", "statut", meta.bareme ? "bonus_sur_" + meta.bareme : "note_sur_20", ...(meta.cumulAvec ? ["note_evaluation", "meilleur_bonus", "note_plus_meilleur_bonus"] : []), ...(meta.groupe ? ["groupe", "note_groupe_sur_20"] : []), "incidents", ...Array.from({ length: meta.nb }, (_, k) => "q" + (k + 1))];
   const lib = { rendu: "rendue", bloque: "bloque", encours: "en cours", non: "pas commence" };
   const echap = v => { const s = String(v ?? ""); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const lignes = etats.map(x => [x.s.id, x.s.classe, x.s.prenom, x.s.nom, lib[x.statut], x.rendu ? String(noteSur20(x.rendu)).replace(".", ",") : "",
-    ...(meta.cumulAvec ? [noteDe(x.s.id, meta.cumulAvec), cumulBonus(x, meta)].map(v => v === null ? "" : String(v).replace(".", ",")) : []),
+    ...(meta.cumulAvec ? [noteDe(x.s.id, meta.cumulAvec), meilleurBonus(x.s.id, meta.cumulAvec), cumulBonus(x, meta)].map(v => v === null ? "" : String(v).replace(".", ",")) : []),
     ...(meta.groupe ? [x.rendu && x.rendu.groupe ? x.rendu.groupe.map(g => g.prenom || g.id).join(" + ") : "", x.rendu && x.rendu.groupe ? String(x.rendu.noteGroupe20).replace(".", ",") : ""] : []), x.incidents.length,
     ...Array.from({ length: meta.nb }, (_, k) => { const d = detailQ(x.rendu, k); return d ? String(d.points).replace(".", ",") : ""; })]);
   const csv = "﻿" + [entete, ...lignes].map(l => l.map(echap).join(";")).join("\r\n");
@@ -1234,6 +1239,6 @@ if (DEMO) { CLE = "demo"; ouvrir(); }
 else { CLE = store.lire("techno4e:cle"); if (CLE) ouvrir(); }
 </script>
 <script src="appli-exercices.js?v=20261215i"></script>
-<script src="pilotage.js?v=20261216a"></script>
+<script src="pilotage.js?v=20261217a"></script>
 </body>
 </html>
